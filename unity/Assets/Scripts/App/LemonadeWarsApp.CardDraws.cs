@@ -8,6 +8,13 @@ namespace LemonadeWars.Unity
     {
         /// <summary>Cards drawn into the hand whose flight has not landed: drawn invisible in place.</summary>
         private readonly HashSet<int> _handCardsInFlight = new HashSet<int>();
+        /// <summary>
+        /// Cards the engine has dealt the viewer whose arrival has not begun on screen: a turn-start
+        /// draw waiting on the last roll's payout and the Your Turn banner, a card a roll dealt
+        /// waiting on that roll's payout. The fan leaves them out entirely until then, so the hand
+        /// does not stand open on a gap for a card that is still seconds away.
+        /// </summary>
+        private readonly HashSet<int> _drawsNotYetShown = new HashSet<int>();
         /// <summary>The drawn Timeout is still on its way from the pile to the middle of the table.</summary>
         private bool _timeoutCardInFlight;
         private float _timeoutCardShownAt = -100f; // well before any landing, so nothing lingers at boot
@@ -16,8 +23,8 @@ namespace LemonadeWars.Unity
         {
             if (TryHoldDrawForRollPayout(drawn))
             {
-                // The fan keeps the card out of sight until the payout carrying it lands.
-                _handCardsInFlight.Add(drawn.InstanceId);
+                // The fan keeps the card out until the payout carrying it lands.
+                _drawsNotYetShown.Add(drawn.InstanceId);
                 _renderedRevision = -1;
                 return;
             }
@@ -25,14 +32,22 @@ namespace LemonadeWars.Unity
             _fx.QueueSound(Sfx.CardDraw);
             int drawnId = drawn.InstanceId;
             var drawnArt = _art.Lemon(drawn.DefId);
-            // The fan holds the card's slot open while it flies face-up from the pile.
-            _handCardsInFlight.Add(drawnId);
+            _drawsNotYetShown.Add(drawnId);
             _renderedRevision = -1;
-            void Fly() => _table.GlideCardToHand(drawnArt, _table.LemonPileWorld(), drawnId, () =>
+            void Fly()
             {
-                _handCardsInFlight.Remove(drawnId);
+                // Only now does the fan open the card's slot, and hold it while the card flies
+                // face-up from the pile. The flight reads where to land once it starts, a frame
+                // on, by when this render has laid the slot out.
+                _drawsNotYetShown.Remove(drawnId);
+                _handCardsInFlight.Add(drawnId);
                 _renderedRevision = -1;
-            });
+                _table.GlideCardToHand(drawnArt, _table.LemonPileWorld(), drawnId, () =>
+                {
+                    _handCardsInFlight.Remove(drawnId);
+                    _renderedRevision = -1;
+                });
+            }
             if (drawn.Reason == DrawReason.TurnStart)
             {
                 RunAfterTurnBanner(Fly);

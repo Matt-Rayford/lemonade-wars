@@ -114,6 +114,7 @@ namespace LemonadeWars.Unity
             _table.OnBoardViewChanged = () => _renderedRevision = -1;
             _table.MarketCardHidden = instanceId => _hiddenMarketIds.Contains(instanceId);
             _table.HandCardInvisible = instanceId => _handCardsInFlight.Contains(instanceId);
+            _table.HandCardNotYetShown = instanceId => _drawsNotYetShown.Contains(instanceId);
             _table.EquippedCardInvisible = instanceId => _equippedInFlight.Contains(instanceId);
             _table.MarketStandIn = instanceId =>
                 _marketStandIns.TryGetValue(instanceId, out var art) ? art : null;

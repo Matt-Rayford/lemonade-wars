@@ -16,6 +16,9 @@ namespace LemonadeWars.Unity
         public int? StagedHandCardId;
         /// <summary>True for a card still in flight from the pile: it holds its fan slot, drawn invisible.</summary>
         public System.Func<int, bool> HandCardInvisible;
+        /// <summary>True for a card the player holds but has not been shown receiving yet: the fan leaves it out
+        /// altogether, with no gap. A slot opened now would sit empty through whatever plays before the card arrives.</summary>
+        public System.Func<int, bool> HandCardNotYetShown;
 
         public System.Action<int> OnHandCard;      // lemon instance id
 
@@ -95,6 +98,7 @@ namespace LemonadeWars.Unity
             view.Hand
                 .Where(card => hiddenIds == null || !hiddenIds.Contains(card.InstanceId))
                 .Where(card => card.InstanceId != StagedHandCardId)
+                .Where(card => HandCardNotYetShown?.Invoke(card.InstanceId) != true)
                 .OrderBy(card => HandGroupRank(card.DefId))
                 .ThenBy(card => _db.Lemon(card.DefId).Name)
                 .ThenBy(card => card.InstanceId)

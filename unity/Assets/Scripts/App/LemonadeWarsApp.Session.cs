@@ -99,6 +99,7 @@ namespace LemonadeWars.Unity
             _hiddenMarketIds.Clear();
             _liftedMarketIds.Clear();
             _handCardsInFlight.Clear();
+            _drawsNotYetShown.Clear();
             _equippedInFlight.Clear();
             _afterTurnBanner.Clear();
             _shelfDeparture = null;

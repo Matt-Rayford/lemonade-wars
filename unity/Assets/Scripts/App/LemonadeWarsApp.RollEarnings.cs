@@ -229,7 +229,7 @@ namespace LemonadeWars.Unity
             }
             foreach (int drawnId in drawnIds)
             {
-                _handCardsInFlight.Remove(drawnId);
+                _drawsNotYetShown.Remove(drawnId);
             }
             _renderedRevision = -1;
         }
