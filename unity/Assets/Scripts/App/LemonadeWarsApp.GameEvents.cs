@@ -115,6 +115,7 @@ namespace LemonadeWars.Unity
             // The table renders the new state at once, so the lord fan keeps the card
             // hidden until the claim flight delivers it.
             _table.SuppressWhiniestBaby = true;
+            QueueTimeoutCardExit();
             _fx.QueueClaim(_art.WhiniestBaby(), "You are the Whiniest Baby!",
                 () => _table.WhiniestBabyLandingWorld(),
                 () =>
@@ -143,6 +144,7 @@ namespace LemonadeWars.Unity
             {
                 origin = () => _table.PurchaseShowcaseWorld(newHolderId); // fresh from the market: it appears beside the bar
             }
+            QueueTimeoutCardExit();
             _fx.QueuePurchase(_art.WhiniestBaby(), newHolderId, price: 0, _art.Bill, origin);
         }
 

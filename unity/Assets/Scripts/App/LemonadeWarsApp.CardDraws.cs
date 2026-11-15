@@ -97,11 +97,23 @@ namespace LemonadeWars.Unity
                 _timeoutCardShownAt = UnityEngine.Time.time;
                 _table.ShowTimeoutCard(timeoutArt);
             }
+            // A fined Baby keeps the card on the table until they pay. With nobody fined the card
+            // only lingers a moment, and the table holds through that too: what the Timeout leads to
+            // (the Whiniest Baby changing hands) must not play under a card still lying mid-table.
+            bool staysUntilPaid = View.TimeoutFinePlayerId != null;
+            float holdSeconds = TableView.TimeoutFlightSeconds + 0.15f +
+                (staysUntilPaid ? 0f : TimeoutCardLingerSeconds);
             // The table holds for the flight, so the decisions the Timeout raises open once it
             // has landed; at the top of YOUR turn it waits for ONWARD! like the draw it replaced.
             RunAfterTurnBanner(() => _fx.QueueHold(
                 () => _table.GlideTimeoutToCenter(timeoutArt, _table.LemonPileWorld(), Land),
-                TableView.TimeoutFlightSeconds + 0.15f, onSkipped: Land));
+                holdSeconds, onSkipped: Land));
         }
+
+        /// <summary>
+        /// Queued ahead of whatever a Timeout leads to: a card still lingering on the table (its
+        /// fine paid a moment after it landed) leaves before that plays, not over it.
+        /// </summary>
+        private void QueueTimeoutCardExit() => _fx.QueueCallback(() => _timeoutCardShownAt = -100f);
     }
 }

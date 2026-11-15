@@ -138,6 +138,7 @@ namespace LemonadeWars.Engine.Core
                 },
             };
             copy.Turf.Equipped.AddRange(source.Turf.Equipped);
+            copy.BraggingRightsCards.AddRange(source.BraggingRightsCards);
             copy.Hand.AddRange(source.Hand);
             foreach (var stand in source.Stands)
             {

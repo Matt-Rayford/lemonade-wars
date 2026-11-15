@@ -171,10 +171,7 @@ namespace LemonadeWars.Unity
             {
                 arts.Add(_art.Title(titleId));
             }
-            for (int i = 0; i < player.BraggingRights; i++)
-            {
-                arts.Add(_art.BraggingRights(i) ?? _art.Back("braggingRights"));
-            }
+            arts.AddRange(_art.BraggingRightsHeldBy(player));
             foreach (var lord in player.FinishedLords)
             {
                 if (lord.Met)

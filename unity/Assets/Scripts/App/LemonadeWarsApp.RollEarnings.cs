@@ -204,6 +204,10 @@ namespace LemonadeWars.Unity
                     : drawnIds.Count;
                 if (amount <= 0 && drawnCount == 0)
                 {
+                    // Nothing to show, but a card this roll dealt may still be marked as on its way
+                    // (dealt, then handed straight on by a give-back): with no payout to release it,
+                    // it would stay out of the fan for good if it ever came back to this hand.
+                    ShowHeldRollDraws(drawnIds);
                     continue;
                 }
                 if (drawnCount > 0 && playerId == _session.Seat)

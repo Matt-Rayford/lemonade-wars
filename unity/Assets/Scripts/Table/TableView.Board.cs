@@ -109,10 +109,7 @@ namespace LemonadeWars.Unity
             {
                 arts.Add(_art.Title(titleId));
             }
-            for (int i = 0; i < owner.BraggingRights; i++)
-            {
-                arts.Add(_art.BraggingRights(i) ?? _art.Back("braggingRights"));
-            }
+            arts.AddRange(_art.BraggingRightsHeldBy(owner));
             // FinishedLords is empty until the game ends. Only MET lords join: an unmet lord
             // in the stack would read as points that were never scored.
             foreach (var lord in owner.FinishedLords)

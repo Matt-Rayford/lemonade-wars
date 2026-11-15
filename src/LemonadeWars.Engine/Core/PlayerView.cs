@@ -87,6 +87,8 @@ namespace LemonadeWars.Engine.Core
             public List<StandPanel> Stands { get; set; } = new List<StandPanel>();
             public List<string> FirstDibsClaimed { get; set; } = new List<string>();
             public int BraggingRights { get; set; }
+            /// <summary>Which Bragging Rights cards those are, in the order bought: each one's place in the price ladder (0 = the cheapest).</summary>
+            public List<int> BraggingRightsCards { get; set; } = new List<int>();
             public int InGameVictoryPoints { get; set; }
             /// <summary>Kept Lemon Lords — revealed to everyone once the game is Finished.</summary>
             public List<LordStatus> FinishedLords { get; set; } = new List<LordStatus>();

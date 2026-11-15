@@ -308,6 +308,7 @@ namespace LemonadeWars.Engine.Core
             Pay(player, price, "Bragging Rights", events, countsAsSpending: false);
             SpendAction();
 
+            player.BraggingRightsCards.Add(State.BraggingRightsSold);
             State.BraggingRightsSold++;
             player.BraggingRights++;
             State.BraggingRightsBoughtThisTurn = true;

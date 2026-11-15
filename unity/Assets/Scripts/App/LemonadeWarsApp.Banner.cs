@@ -38,7 +38,9 @@ namespace LemonadeWars.Unity
             }
             if (View.Stage == GameStage.Finished)
             {
-                return "Thanks for playing!";
+                // The game is over in the engine the moment the last roll resolves, while its payout
+                // is still playing on screen: the strip says nothing, and the scoreboard does the talking.
+                return "";
             }
             if (View.TimeoutFinePlayerId is int debtor && debtor != View.ViewerId)
             {
