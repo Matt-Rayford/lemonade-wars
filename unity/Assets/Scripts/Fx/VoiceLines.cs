@@ -158,6 +158,7 @@ namespace LemonadeWars.Unity
                 _channel = Sfx.CreateChannel("Voices");
             }
             _channel.volume = Volume / 100f;
+            Sfx.EnsureLoaded(line);
             _channel.PlayOneShot(line);
             _quietUntil = Time.unscaledTime + line.length + QuietAfterLineSeconds;
         }

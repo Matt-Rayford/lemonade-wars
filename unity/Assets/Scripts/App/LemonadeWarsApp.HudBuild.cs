@@ -116,6 +116,7 @@ namespace LemonadeWars.Unity
             _table.HandCardInvisible = instanceId => _handCardsInFlight.Contains(instanceId);
             _table.HandCardNotYetShown = instanceId => _drawsNotYetShown.Contains(instanceId);
             _table.EquippedCardInvisible = instanceId => _equippedInFlight.Contains(instanceId);
+            _table.StandInvisible = instanceId => _standsInFlight.Contains(instanceId);
             _table.MarketStandIn = instanceId =>
                 _marketStandIns.TryGetValue(instanceId, out var art) ? art : null;
         }

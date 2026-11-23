@@ -27,6 +27,12 @@ namespace LemonadeWars.Unity
         private UnityEngine.Vector3? _liftedCardLanding;
         /// <summary>Cards equipped onto a stand whose flight has not landed: drawn invisible in place.</summary>
         private readonly HashSet<int> _equippedInFlight = new HashSet<int>();
+        /// <summary>Stands the viewer just bought that are still sliding to their place in the row.</summary>
+        private readonly HashSet<int> _standsInFlight = new HashSet<int>();
+        /// <summary>Where the viewer let go of the stand they are buying; null for one bought without being carried.</summary>
+        private UnityEngine.Vector3? _boughtStandLanding;
+        /// <summary>The stand being bought already slid to its slot before the buy was sent (the only place it could go).</summary>
+        private bool _boughtStandSlidAhead;
         /// <summary>A contested purchase's card arrives at this size relative to the staged chip (tucked card over stage card).</summary>
         private const float TuckedOverStagedScale = 188f / 154f;
         /// <summary>For a hidden refill id: the art of the card its slot used to hold,
@@ -50,6 +56,9 @@ namespace LemonadeWars.Unity
             public int BuyerId;
             public int Price;
             public bool Lifted;
+            public int InstanceId;
+            /// <summary>Where the viewer let go of a card they had lifted off the shelf; null for one bought in place.</summary>
+            public UnityEngine.Vector3? Landing;
         }
 
         /// <summary>Engine truth, not presentation state: a slot held visually empty is still snapshotted.</summary>
@@ -77,9 +86,48 @@ namespace LemonadeWars.Unity
                     ? _art.Stand(standBought.StandTypeId, topShape)
                     : _art.Stand(standBought.StandTypeId);
             string typeId = standBought.StandTypeId;
+            int standId = standBought.StandInstanceId;
+            // The viewer's own stand shows no journey past their bar, but it must still be seen to
+            // arrive: it slides from the supply (or from where they set it down) into its cell.
+            bool isOwnBuy = standBought.PlayerId == _session.Seat;
+            var landing = isOwnBuy ? _boughtStandLanding : null;
+            bool slidesHome = isOwnBuy && !_boughtStandSlidAhead;
+            if (isOwnBuy)
+            {
+                _boughtStandLanding = null;
+                _boughtStandSlidAhead = false;
+            }
+            bool hasSetOff = false;
+            void Reveal()
+            {
+                _standsInFlight.Remove(standId);
+                _renderedRevision = -1;
+            }
+            if (slidesHome)
+            {
+                _standsInFlight.Add(standId); // the row holds its place, unseen, until it lands
+                _renderedRevision = -1;
+            }
             _fx.QueuePurchase(standArt, standBought.PlayerId, standBought.Price, _art.Bill,
                 () => _table.StandSupplyWorld(typeId),
-                showCard: ShowsPurchaseTheatre(standBought.PlayerId));
+                onDelivered: () =>
+                {
+                    // Reached without setting off only when the effect was dropped unplayed.
+                    if (slidesHome && !hasSetOff)
+                    {
+                        Reveal();
+                    }
+                },
+                ShowsPurchaseTheatre(standBought.PlayerId),
+                onStarted: () =>
+                {
+                    if (slidesHome)
+                    {
+                        hasSetOff = true;
+                        _table.GlideBoughtCardHome(standArt, landing ?? _table.StandSupplyWorld(typeId),
+                            () => _table.DropCellWorld(standId), Reveal);
+                    }
+                });
         }
 
         private void HandleBraggingRightsPurchased(BraggingRightsPurchased brag)
@@ -138,6 +186,7 @@ namespace LemonadeWars.Unity
             _shelfDeparture = new ShelfDeparture
             {
                 Art = art, Slot = slot, BuyerId = started.PlayerId, Price = started.Price, Lifted = lifted,
+                InstanceId = started.InstanceId, Landing = landing,
             };
         }
 
@@ -247,7 +296,7 @@ namespace LemonadeWars.Unity
             {
                 _shelfDeparture = null;
                 PresentShelfDeparture(departure.Art, departure.Slot, departure.BuyerId, departure.Price,
-                    departure.Lifted, freshSlots);
+                    departure.Lifted, freshSlots, departure.InstanceId, departure.Landing);
             }
         }
 
@@ -273,9 +322,11 @@ namespace LemonadeWars.Unity
                 {
                     _hiddenMarketIds.Remove(card.InstanceId);
                 }
+                var landing = lifted ? _liftedCardLanding : null;
                 _liftedCardLanding = null;
                 _fx.QueueSound(Sfx.CashRegister);
-                PresentShelfDeparture(art, slot, _lastSpenderId, _lastMarketPrice, lifted, freshSlots);
+                PresentShelfDeparture(art, slot, _lastSpenderId, _lastMarketPrice, lifted, freshSlots,
+                    card.InstanceId, landing);
             }
         }
 
@@ -284,16 +335,49 @@ namespace LemonadeWars.Unity
         /// effect starts, unless the viewer already lifted it off the shelf themselves.
         /// </summary>
         private void PresentShelfDeparture(UnityEngine.Texture2D art, int originSlot, int buyerId, int price,
-            bool lifted, List<(int Slot, int InstanceId)> freshSlots)
+            bool lifted, List<(int Slot, int InstanceId)> freshSlots, int instanceId,
+            UnityEngine.Vector3? landing)
         {
             if (!lifted)
             {
                 HoldStandIn(freshSlots, originSlot, art);
             }
+            // The viewer's own buy shows no card journey past their bar, but the card must still be
+            // seen to go somewhere: it slides from the shelf (or from where they dropped it) into its
+            // tucked place. Not for a take already sliding home from a staged play (Connections).
+            bool slidesHome = buyerId == _session.Seat && !_equippedInFlight.Contains(instanceId);
+            bool hasSetOff = false;
+            void Reveal()
+            {
+                _equippedInFlight.Remove(instanceId);
+                _renderedRevision = -1;
+            }
+            if (slidesHome)
+            {
+                _equippedInFlight.Add(instanceId); // the board holds its place, unseen, until it lands
+                _renderedRevision = -1;
+            }
             _fx.QueuePurchase(art, buyerId, price, _art.Bill,
                 () => _table.MarketSlotWorld(originSlot),
-                null, ShowsPurchaseTheatre(buyerId),
-                onStarted: () => DropStandIns(freshSlots));
+                onDelivered: () =>
+                {
+                    // Reached without setting off only when the effect was dropped unplayed.
+                    if (slidesHome && !hasSetOff)
+                    {
+                        Reveal();
+                    }
+                },
+                ShowsPurchaseTheatre(buyerId),
+                onStarted: () =>
+                {
+                    DropStandIns(freshSlots);
+                    if (slidesHome)
+                    {
+                        hasSetOff = true;
+                        _table.GlideBoughtCardHome(art, landing ?? _table.MarketSlotWorld(originSlot),
+                            () => _table.EquippedCardWorld(instanceId), Reveal);
+                    }
+                });
         }
 
         /// <summary>

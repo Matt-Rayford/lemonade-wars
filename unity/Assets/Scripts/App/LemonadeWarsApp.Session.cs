@@ -101,6 +101,9 @@ namespace LemonadeWars.Unity
             _handCardsInFlight.Clear();
             _drawsNotYetShown.Clear();
             _equippedInFlight.Clear();
+            _standsInFlight.Clear();
+            _boughtStandLanding = null;
+            _boughtStandSlidAhead = false;
             _afterTurnBanner.Clear();
             _shelfDeparture = null;
             _timeoutCardInFlight = false;

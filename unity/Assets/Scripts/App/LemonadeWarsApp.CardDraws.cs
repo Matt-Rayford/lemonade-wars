@@ -28,8 +28,6 @@ namespace LemonadeWars.Unity
                 _renderedRevision = -1;
                 return;
             }
-            // Queued, not played: the turn-start draw waits behind ONWARD!.
-            _fx.QueueSound(Sfx.CardDraw);
             int drawnId = drawn.InstanceId;
             var drawnArt = _art.Lemon(drawn.DefId);
             _drawsNotYetShown.Add(drawnId);
@@ -42,11 +40,13 @@ namespace LemonadeWars.Unity
                 _drawsNotYetShown.Remove(drawnId);
                 _handCardsInFlight.Add(drawnId);
                 _renderedRevision = -1;
+                // The draw is heard as the card leaves the pile, not when the engine dealt it: a
+                // turn-start card is dealt long before ONWARD! lets it fly.
                 _table.GlideCardToHand(drawnArt, _table.LemonPileWorld(), drawnId, () =>
                 {
                     _handCardsInFlight.Remove(drawnId);
                     _renderedRevision = -1;
-                });
+                }, onTakeOff: () => Sfx.Play(Sfx.CardDraw));
             }
             if (drawn.Reason == DrawReason.TurnStart)
             {
@@ -91,7 +91,6 @@ namespace LemonadeWars.Unity
 
         private void HandleTimeoutDrawn()
         {
-            _fx.QueueSound(Sfx.CardDraw);
             _timeoutCardInFlight = true;
             var timeoutArt = _art.Lemon(LemonCardIds.Timeout);
             void Land()
@@ -109,7 +108,11 @@ namespace LemonadeWars.Unity
             // The table holds for the flight, so the decisions the Timeout raises open once it
             // has landed; at the top of YOUR turn it waits for ONWARD! like the draw it replaced.
             RunAfterTurnBanner(() => _fx.QueueHold(
-                () => _table.GlideTimeoutToCenter(timeoutArt, _table.LemonPileWorld(), Land),
+                () =>
+                {
+                    Sfx.Play(Sfx.CardDraw); // with the card leaving the pile, as for any draw
+                    _table.GlideTimeoutToCenter(timeoutArt, _table.LemonPileWorld(), Land);
+                },
                 holdSeconds, onSkipped: Land));
         }
 
