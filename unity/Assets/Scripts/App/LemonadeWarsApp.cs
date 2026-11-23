@@ -159,7 +159,7 @@ namespace LemonadeWars.Unity
             _dice.Linger = View != null && View.PendingRollValue != null;
             // A waiting Spoiled Rotten roll already holds earnings of its own: the die on the table
             // belongs to the roll before it, and stays only while that roll's payouts are playing.
-            _dice.KeepForEarnings = _turnStartRollWaiting ? _fx.IsBusy : EarningsStillShowing();
+            _dice.KeepForEarnings = RollWaitingToBeThrown ? _fx.IsBusy : EarningsStillShowing();
             _dice.Tick();
             if (_dice.HeadlineRevision != _shownDiceHeadline)
             {
@@ -236,9 +236,11 @@ namespace LemonadeWars.Unity
             _picker.Hide();
             _reaction.Hide();
             _turnBanner.Hide();
+            // Effects first: tearing the queue down delivers a die still waiting in it, which the
+            // sweep of the dice then takes away with the rest.
+            _fx.Clear();
             _dice.Clear();
             ReleaseLogLinesHeldForDice();
-            _fx.Clear();
             _playTheatre.Clear();
             _renderedRevision = -1;
             _modalRevision = -1;

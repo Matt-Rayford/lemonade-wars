@@ -235,6 +235,8 @@ namespace LemonadeWars.Unity
             {
                 HoldStandIn(freshSlots, slot, art);
             }
+            // Queued with the sweep it belongs to, for every player's refresh, a rival's included.
+            _fx.QueueSound(Sfx.RefreshMarket);
             QueueMarketDeal(freshSlots, swept, refresher, _db.Config.BlackMarketRefreshCost);
         }
 

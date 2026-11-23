@@ -83,7 +83,7 @@ namespace LemonadeWars.Unity
             // The per-game reset checklist: add every new field that holds one game's state here.
             _earningsInFlight.Clear();
             _spendingHeld.Clear();
-            _turnStartRollWaiting = false;
+            _rollsWaitingToBeThrown = 0;
             _rollDraws.Clear();
             _rollEarnings = null;
             _table.ViewedBoardPlayer = -1;
@@ -153,7 +153,7 @@ namespace LemonadeWars.Unity
             _playTheatre.Clear();
             _earningsInFlight.Clear();
             _spendingHeld.Clear();
-            _turnStartRollWaiting = false;
+            _rollsWaitingToBeThrown = 0;
             _rollDraws.Clear();
             _rollEarnings = null;
             _lobby.ShowMenu(status);

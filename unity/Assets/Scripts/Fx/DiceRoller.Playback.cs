@@ -124,6 +124,7 @@ namespace LemonadeWars.Unity
                 _recording = _simulator.RecordThrow();
                 _labelRotation = LabelShowing(_current.Value, _recording.FinalRotation);
                 _movedBy = Vector3.zero; // a fresh throw lands where it lands
+                OnThrown?.Invoke();
             }
             PlaceDie(0f);
             SetPhase(Phase.Rolling);

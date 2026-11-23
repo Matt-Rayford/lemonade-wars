@@ -55,7 +55,7 @@ namespace LemonadeWars.Unity
             {
                 return StackHeadline();
             }
-            if (View.PendingRollValue is int roll && !_turnStartRollWaiting)
+            if (View.PendingRollValue is int roll && !RollWaitingToBeThrown)
             {
                 string what = RollScopeName(View.PendingRollPurpose, View.PendingRollStandInstanceId)
                     ?? "Sale";

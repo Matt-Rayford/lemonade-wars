@@ -142,7 +142,7 @@ namespace LemonadeWars.Unity
             IsMyTurn() && !_wasMyTurn &&
             (TheatreHoldsModals() ||
              // A waiting Spoiled Rotten roll is thrown AFTER the banner, so it cannot hold the banner back.
-             (!_turnStartRollWaiting && (View.PendingRollValue != null || EarningsStillShowing())));
+             (!RollWaitingToBeThrown && (View.PendingRollValue != null || EarningsStillShowing())));
 
         /// <summary>A modal is held back while theatre plays; the reaction strip waits for the same beat.</summary>
         private bool TheatreHoldsModals() =>

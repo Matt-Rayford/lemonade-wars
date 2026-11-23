@@ -164,6 +164,10 @@ namespace LemonadeWars.Unity
                 _grabIcon,
                 NameOf);
             _playTheatre.OnIdle = ReopenHeldModals;
+            // A reaction dragged out of the hand is dropped on the play it answers. With nothing
+            // staged (a roll's window, a theft's) there is no card to aim for: anywhere off the hand will do.
+            _table.ReactionDropAccepts = screenPosition =>
+                !_playTheatre.IsActive || _playTheatre.IsOverStagedPlay(screenPosition);
         }
 
         /// <summary>Above the table, below the modal overlays built after it.</summary>
@@ -188,6 +192,7 @@ namespace LemonadeWars.Unity
             // The die may come to rest anywhere on screen: the player can drag it off whatever it covers.
             _dice = new DiceRoller(root);
             _dice.OnFinished = ReopenHeldModals;
+            _dice.OnThrown = () => Sfx.Play(Sfx.SaleRoll);
             _turnBanner = new TurnBanner(root, this);
             _turnBanner.OnDismiss = ReopenHeldModals;
         }
