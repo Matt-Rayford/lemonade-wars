@@ -83,7 +83,10 @@ namespace LemonadeWars.Unity
             {
                 return;
             }
-            _table.GlideCardToPlayer(_art.Back("lemon"), _table.LemonPileWorld(), rivalDraw.PlayerId);
+            // Queued: a turn-start draw arrives with the roll that ended the turn before it, and
+            // must not fly while that roll's die and payout are still playing.
+            int drawerId = rivalDraw.PlayerId;
+            QueueOnTable(() => _table.GlideCardToPlayer(_art.Back("lemon"), _table.LemonPileWorld(), drawerId));
         }
 
         private void HandleTimeoutDrawn()

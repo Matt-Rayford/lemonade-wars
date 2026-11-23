@@ -195,15 +195,41 @@ public sealed partial class Room
 
     private void HoldBotsForRollTheatre(IReadOnlyList<GameEvent> events)
     {
-        if (BotDelayMs <= 0 || !events.Any(e => e is SaleRolled || e is DieRerolled || e is RollModified))
+        if (BotDelayMs <= 0)
         {
             return;
         }
-        // The client plays the die, then one bill pile per earner, one at a time.
-        int earners = events.Where(e => e is StandSold || (e is MoneyChanged m && m.Amount > 0))
-            .Select(e => e is StandSold sold ? sold.PlayerId : ((MoneyChanged)e).PlayerId)
-            .Distinct().Count();
-        _rollTheatreUntil = DateTime.UtcNow.AddMilliseconds(RollTheatreMs + earners * EarningsTheatreMs);
+        // The client plays each die, then one bill pile per earner on it, one at a time. A burst can
+        // hold more than one roll (the turn's sale, then a Trade Winds roll): each gets its own time,
+        // or the next player's bot acts while the last die is still in the air.
+        int dice = 0;
+        int piles = 0;
+        var earnersOnThisDie = new HashSet<int>();
+        foreach (var gameEvent in events)
+        {
+            switch (gameEvent)
+            {
+                case SaleRolled _:
+                case DieRerolled _:
+                case RollModified _:
+                    dice++;
+                    piles += earnersOnThisDie.Count;
+                    earnersOnThisDie.Clear();
+                    break;
+                case StandSold sold:
+                    earnersOnThisDie.Add(sold.PlayerId);
+                    break;
+                case MoneyChanged money when money.Amount > 0:
+                    earnersOnThisDie.Add(money.PlayerId);
+                    break;
+            }
+        }
+        if (dice == 0)
+        {
+            return;
+        }
+        piles += earnersOnThisDie.Count;
+        _rollTheatreUntil = DateTime.UtcNow.AddMilliseconds(dice * RollTheatreMs + piles * EarningsTheatreMs);
     }
 
     /// <summary>

@@ -18,13 +18,9 @@ namespace LemonadeWars.Unity
                 return; // autopilot is for fast testing: no theatre
             }
             string logLine = LogLine(gameEvent);
-            // A roll's number is a secret until the die settles: its line waits.
+            // A roll's number is a secret until the die settles: its line waits, and so do the lines after it.
             bool logWaitsForDie = gameEvent is SaleRolled || gameEvent is DieRerolled || gameEvent is RollModified;
-            if (logLine != null && !logWaitsForDie)
-            {
-                AddLogLine(logLine);
-            }
-            System.Action onLanded = logLine == null ? null : () => AddLogLine(logLine);
+            System.Action onLanded = logLine == null ? null : LogInOrder(logLine, logWaitsForDie);
             if (gameEvent is WhiniestBabyMoved babyMove && babyMove.ToPlayerId is int babyHolderId)
             {
                 SpeakWhenTitleArrives(babyHolderId, WhiniestBabyLine, soundIfUnsaid: Sfx.WhinyBaby);
@@ -74,6 +70,23 @@ namespace LemonadeWars.Unity
                 case PlayResolved resolved: HandlePlayResolved(resolved); break;
                 case PlayCancelled cancelled: HandlePlayCancelled(cancelled); break;
             }
+        }
+
+        /// <summary>
+        /// Shows something on the table when the effects queue reaches it: behind a die still
+        /// tumbling and the payout it owes, so one turn is seen to finish before the next begins.
+        /// Queued callbacks also fire when the queue is torn down: for a game that was left, nothing is shown.
+        /// </summary>
+        private void QueueOnTable(System.Action presentation)
+        {
+            var sessionAtQueueing = _session;
+            _fx.QueueCallback(() =>
+            {
+                if (_session == sessionAtQueueing && _screen == Screen.Game)
+                {
+                    presentation();
+                }
+            });
         }
 
         // ---------------------------------------------- waiting on the turn banner

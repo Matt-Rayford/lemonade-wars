@@ -114,6 +114,7 @@ namespace LemonadeWars.Unity
             _modalRevision = -1;
             _wasMyTurn = false;
             _actionLog.Clear();
+            _heldLogLines.Clear();
             _drawRunText = null;
             _endShown = false;
             PreloadTableVoices();

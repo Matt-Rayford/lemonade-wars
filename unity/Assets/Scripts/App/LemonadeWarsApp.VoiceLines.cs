@@ -21,15 +21,9 @@ namespace LemonadeWars.Unity
         /// </summary>
         private void SpeakWhenTitleArrives(int newHolderId, string line, string soundIfUnsaid = null)
         {
-            var sessionAtQueueing = _session;
             string voice = _session.VoiceOf(newHolderId);
-            _fx.QueueCallback(() =>
+            QueueOnTable(() =>
             {
-                // Queued callbacks also fire when the queue is torn down: a game that was left says nothing.
-                if (_session != sessionAtQueueing || _screen != Screen.Game)
-                {
-                    return;
-                }
                 if (!VoiceLines.Speak(voice, line) && soundIfUnsaid != null)
                 {
                     Sfx.Play(soundIfUnsaid);

@@ -237,6 +237,7 @@ namespace LemonadeWars.Unity
             _reaction.Hide();
             _turnBanner.Hide();
             _dice.Clear();
+            ReleaseLogLinesHeldForDice();
             _fx.Clear();
             _playTheatre.Clear();
             _renderedRevision = -1;
