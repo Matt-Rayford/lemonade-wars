@@ -55,7 +55,10 @@ namespace LemonadeWars.Unity
                 case MarketRefilled refilled: HandleMarketRefilled(refilled); break;
                 // The previous turn's sale roll has settled: its payout is staged ahead of
                 // anything this new turn queues (a Timeout's flight, a draw).
-                case TurnStarted _: StageRollEarnings(); break;
+                case TurnStarted turn:
+                    StageRollEarnings();
+                    ForgetTurnAlreadyAnnounced(turn);
+                    break;
                 case StandPurchased standBought: HandleStandPurchased(standBought); break;
                 case MoneyStolen theft: HandleMoneyStolen(theft); break;
                 case CardsStolen cardTheft: HandleCardsStolen(cardTheft); break;
@@ -90,6 +93,20 @@ namespace LemonadeWars.Unity
         }
 
         // ---------------------------------------------- waiting on the turn banner
+
+        /// <summary>
+        /// The viewer's turn is starting. Usually the banner's flag is already down, the turn before
+        /// being someone else's. Not for whoever drafts last and then plays first: their last draft
+        /// purchase runs straight into their first turn, and with the flag still up there was no Your
+        /// Turn banner and the opening draw flew in on the heels of the purchase.
+        /// </summary>
+        private void ForgetTurnAlreadyAnnounced(TurnStarted turn)
+        {
+            if (turn.PlayerId == _session.Seat)
+            {
+                _wasMyTurn = false;
+            }
+        }
 
         /// <summary>The viewer's turn has been dealt by the engine but not yet handed over on screen.</summary>
         private bool AwaitingTurnBanner() => IsMyTurn() && (!_wasMyTurn || _turnBanner.IsOpen);
