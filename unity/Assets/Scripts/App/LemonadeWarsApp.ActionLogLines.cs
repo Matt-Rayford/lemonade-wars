@@ -17,6 +17,81 @@ namespace LemonadeWars.Unity
         private int _drawRunCount;
         private string _drawRunText;
 
+        /// <summary>A line waiting its turn to enter the log.</summary>
+        private sealed class HeldLogLine
+        {
+            public string Text;
+            /// <summary>False for a roll whose die has not landed yet: its number is still a secret.</summary>
+            public bool MayBeShown;
+        }
+
+        /// <summary>
+        /// A roll's line waits for its die, and every later line waits behind it, so the log reads in
+        /// the order things happened: a Trade Winds roll that closes one turn is never listed after
+        /// the next turn's opening lines just because its die was still in the air.
+        /// </summary>
+        private readonly List<HeldLogLine> _heldLogLines = new List<HeldLogLine>();
+
+        /// <returns>For a line that waits on a die: what to call when that die lands. Null otherwise.</returns>
+        private System.Action LogInOrder(string line, bool waitsForDie)
+        {
+            if (!waitsForDie && _heldLogLines.Count == 0)
+            {
+                AddLogLine(line);
+                return null;
+            }
+            var held = new HeldLogLine { Text = line, MayBeShown = !waitsForDie };
+            _heldLogLines.Add(held);
+            if (!waitsForDie)
+            {
+                return null;
+            }
+            return () =>
+            {
+                held.MayBeShown = true;
+                ReleaseHeldLogLines();
+            };
+        }
+
+        private void ReleaseHeldLogLines()
+        {
+            while (_heldLogLines.Count > 0 && _heldLogLines[0].MayBeShown)
+            {
+                AddLogLine(_heldLogLines[0].Text);
+                _heldLogLines.RemoveAt(0);
+            }
+        }
+
+        /// <summary>The dice were swept off the table mid-roll: no landing is coming to release what waits on one.</summary>
+        private void ReleaseLogLinesHeldForDice()
+        {
+            foreach (var held in _heldLogLines)
+            {
+                held.MayBeShown = true;
+            }
+            ReleaseHeldLogLines();
+        }
+
+        /// <summary>The newest line in event order, shown or still held; null for an empty log.</summary>
+        private string NewestLogLine
+        {
+            get => _heldLogLines.Count > 0 ? _heldLogLines[_heldLogLines.Count - 1].Text
+                : _actionLog.Count > 0 ? _actionLog[_actionLog.Count - 1]
+                : null;
+            set
+            {
+                if (_heldLogLines.Count > 0)
+                {
+                    _heldLogLines[_heldLogLines.Count - 1].Text = value;
+                }
+                else if (_actionLog.Count > 0)
+                {
+                    _actionLog[_actionLog.Count - 1] = value;
+                    _renderedRevision = -1;
+                }
+            }
+        }
+
         private void AddLogLine(string line)
         {
             _actionLog.Add(line);
@@ -125,8 +200,7 @@ namespace LemonadeWars.Unity
             bool continues = _drawRunText != null &&
                              _drawRunPlayer == drawn.PlayerId &&
                              _drawRunReason == drawn.Reason &&
-                             _actionLog.Count > 0 &&
-                             _actionLog[_actionLog.Count - 1] == _drawRunText;
+                             NewestLogLine == _drawRunText;
 
             _drawRunPlayer = drawn.PlayerId;
             _drawRunReason = drawn.Reason;
@@ -137,7 +211,7 @@ namespace LemonadeWars.Unity
             {
                 return _drawRunText;
             }
-            _actionLog[_actionLog.Count - 1] = _drawRunText;
+            NewestLogLine = _drawRunText;
             return null;
         }
 

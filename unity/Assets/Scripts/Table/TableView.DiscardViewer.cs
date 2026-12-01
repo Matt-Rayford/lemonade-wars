@@ -16,6 +16,9 @@ namespace LemonadeWars.Unity
         private const float DiscardCardHeightPx = 392f;
         private const float DiscardSelectGlowPx = 52f;
         private const float DiscardEdgeScrollZone = 0.2f;
+        /// <summary>The no-scroll strip stands this far clear of the buttons' top edge.</summary>
+        private const float DiscardButtonStripMarginPx = 10f;
+        private static readonly Vector3[] DiscardButtonCorners = new Vector3[4];
         private const float DiscardEdgeScrollPxPerSecond = 900f;
         private static readonly Color DiscardBackButtonColor = new Color(0.15f, 0.18f, 0.25f, 0.96f);
 
@@ -280,7 +283,8 @@ namespace LemonadeWars.Unity
 
         /// <summary>
         /// Call every frame: with the viewer open, the top and bottom 20% of the screen
-        /// glide the grid, faster nearer the edge.
+        /// glide the grid, faster nearer the edge. The strip the TAKE and BACK buttons stand in is
+        /// left out: reaching for a button must not slide the cards away from under the choice.
         /// </summary>
         public void TickDiscardScroll(Vector2 screenPosition)
         {
@@ -301,7 +305,11 @@ namespace LemonadeWars.Unity
             }
             else if (fraction < DiscardEdgeScrollZone)
             {
-                direction = -Mathf.InverseLerp(DiscardEdgeScrollZone, 0f, fraction);
+                float buttonStripTop = DiscardButtonStripTop();
+                if (fraction > buttonStripTop)
+                {
+                    direction = -Mathf.InverseLerp(DiscardEdgeScrollZone, buttonStripTop, fraction);
+                }
             }
             if (direction == 0f)
             {
@@ -310,6 +318,25 @@ namespace LemonadeWars.Unity
             _discardScrollRect.verticalNormalizedPosition = Mathf.Clamp01(
                 _discardScrollRect.verticalNormalizedPosition +
                 direction * DiscardEdgeScrollPxPerSecond * Time.deltaTime / scrollable);
+        }
+
+        /// <summary>
+        /// How far up the screen (0 bottom, 1 top) the buttons' strip reaches: everything from the
+        /// top of whichever button is showing down to the screen's edge, full width. 0 with no button up.
+        /// </summary>
+        private float DiscardButtonStripTop()
+        {
+            float topPx = 0f;
+            foreach (var button in new[] { _discardTakeButton, _discardBackButton })
+            {
+                if (button.activeSelf)
+                {
+                    // An overlay canvas: world corners are screen pixels. Index 1 is the top-left corner.
+                    ((RectTransform)button.transform).GetWorldCorners(DiscardButtonCorners);
+                    topPx = Mathf.Max(topPx, DiscardButtonCorners[1].y + DiscardButtonStripMarginPx);
+                }
+            }
+            return topPx / Mathf.Max(1f, Screen.height);
         }
 
         private void CloseDiscardViewer()

@@ -20,6 +20,8 @@ namespace LemonadeWars.Unity
         /// <summary>True for an equipped card whose flight onto the board is still in the air: it holds
         /// its tucked place, drawn invisible, until the flight lands.</summary>
         public System.Func<int, bool> EquippedCardInvisible;
+        /// <summary>True for a stand just bought and still sliding to the row: its cell holds its place, unseen.</summary>
+        public System.Func<int, bool> StandInvisible;
 
         /// <summary>Each tucked card's height in its stack as last drawn, by instance id.</summary>
         private readonly Dictionary<int, float> _tuckedCardHeights = new Dictionary<int, float>();
@@ -109,10 +111,7 @@ namespace LemonadeWars.Unity
             {
                 arts.Add(_art.Title(titleId));
             }
-            for (int i = 0; i < owner.BraggingRights; i++)
-            {
-                arts.Add(_art.BraggingRights(i) ?? _art.Back("braggingRights"));
-            }
+            arts.AddRange(_art.BraggingRightsHeldBy(owner));
             // FinishedLords is empty until the game ends. Only MET lords join: an unmet lord
             // in the stack would read as points that were never scored.
             foreach (var lord in owner.FinishedLords)
@@ -143,6 +142,10 @@ namespace LemonadeWars.Unity
             {
                 var standTexture = _art.Stand(stand.StandTypeId, stand.Shape);
                 var cell = AddBoardCard(_boardRow, standTexture);
+                if (StandInvisible?.Invoke(stand.InstanceId) == true)
+                {
+                    cell.gameObject.AddComponent<CanvasGroup>().alpha = 0f;
+                }
                 TuckEquippedCards(cell, stand.Equipped);
                 if (_viewingOwnBoard)
                 {

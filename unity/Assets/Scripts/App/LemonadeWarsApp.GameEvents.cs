@@ -18,16 +18,12 @@ namespace LemonadeWars.Unity
                 return; // autopilot is for fast testing: no theatre
             }
             string logLine = LogLine(gameEvent);
-            // A roll's number is a secret until the die settles: its line waits.
+            // A roll's number is a secret until the die settles: its line waits, and so do the lines after it.
             bool logWaitsForDie = gameEvent is SaleRolled || gameEvent is DieRerolled || gameEvent is RollModified;
-            if (logLine != null && !logWaitsForDie)
-            {
-                AddLogLine(logLine);
-            }
-            System.Action onLanded = logLine == null ? null : () => AddLogLine(logLine);
+            System.Action onLanded = logLine == null ? null : LogInOrder(logLine, logWaitsForDie);
             if (gameEvent is WhiniestBabyMoved babyMove && babyMove.ToPlayerId is int babyHolderId)
             {
-                SpeakWhenTitleArrives(babyHolderId, WhiniestBabyLine);
+                SpeakWhenTitleArrives(babyHolderId, WhiniestBabyLine, soundIfUnsaid: Sfx.WhinyBaby);
             }
             if (gameEvent is SpoiledRottenMoved spoiledMove && spoiledMove.ToPlayerId is int spoiledHolderId)
             {
@@ -59,7 +55,10 @@ namespace LemonadeWars.Unity
                 case MarketRefilled refilled: HandleMarketRefilled(refilled); break;
                 // The previous turn's sale roll has settled: its payout is staged ahead of
                 // anything this new turn queues (a Timeout's flight, a draw).
-                case TurnStarted _: StageRollEarnings(); break;
+                case TurnStarted turn:
+                    StageRollEarnings();
+                    ForgetTurnAlreadyAnnounced(turn);
+                    break;
                 case StandPurchased standBought: HandleStandPurchased(standBought); break;
                 case MoneyStolen theft: HandleMoneyStolen(theft); break;
                 case CardsStolen cardTheft: HandleCardsStolen(cardTheft); break;
@@ -76,7 +75,38 @@ namespace LemonadeWars.Unity
             }
         }
 
+        /// <summary>
+        /// Shows something on the table when the effects queue reaches it: behind a die still
+        /// tumbling and the payout it owes, so one turn is seen to finish before the next begins.
+        /// Queued callbacks also fire when the queue is torn down: for a game that was left, nothing is shown.
+        /// </summary>
+        private void QueueOnTable(System.Action presentation)
+        {
+            var sessionAtQueueing = _session;
+            _fx.QueueCallback(() =>
+            {
+                if (_session == sessionAtQueueing && _screen == Screen.Game)
+                {
+                    presentation();
+                }
+            });
+        }
+
         // ---------------------------------------------- waiting on the turn banner
+
+        /// <summary>
+        /// The viewer's turn is starting. Usually the banner's flag is already down, the turn before
+        /// being someone else's. Not for whoever drafts last and then plays first: their last draft
+        /// purchase runs straight into their first turn, and with the flag still up there was no Your
+        /// Turn banner and the opening draw flew in on the heels of the purchase.
+        /// </summary>
+        private void ForgetTurnAlreadyAnnounced(TurnStarted turn)
+        {
+            if (turn.PlayerId == _session.Seat)
+            {
+                _wasMyTurn = false;
+            }
+        }
 
         /// <summary>The viewer's turn has been dealt by the engine but not yet handed over on screen.</summary>
         private bool AwaitingTurnBanner() => IsMyTurn() && (!_wasMyTurn || _turnBanner.IsOpen);
@@ -115,8 +145,7 @@ namespace LemonadeWars.Unity
             // The table renders the new state at once, so the lord fan keeps the card
             // hidden until the claim flight delivers it.
             _table.SuppressWhiniestBaby = true;
-            // Queued: the card often lands at turn start, so the wail waits for ONWARD!.
-            QueueWhiniestBabyWailFor(_session.Seat);
+            QueueTimeoutCardExit();
             _fx.QueueClaim(_art.WhiniestBaby(), "You are the Whiniest Baby!",
                 () => _table.WhiniestBabyLandingWorld(),
                 () =>
@@ -145,7 +174,7 @@ namespace LemonadeWars.Unity
             {
                 origin = () => _table.PurchaseShowcaseWorld(newHolderId); // fresh from the market: it appears beside the bar
             }
-            QueueWhiniestBabyWailFor(newHolderId);
+            QueueTimeoutCardExit();
             _fx.QueuePurchase(_art.WhiniestBaby(), newHolderId, price: 0, _art.Bill, origin);
         }
 

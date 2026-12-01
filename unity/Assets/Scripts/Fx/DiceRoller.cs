@@ -35,6 +35,9 @@ namespace LemonadeWars.Unity
         }
 
         public System.Action OnFinished;
+        /// <summary>A die leaves the hand, now: for the sound of the throw. A roll can wait in line for
+        /// seconds behind another, so the moment it was asked for is not the moment to be heard.</summary>
+        public System.Action OnThrown;
 
         /// <summary>
         /// Modals wait on this. A PARKED die is deliberately not busy: the response panel

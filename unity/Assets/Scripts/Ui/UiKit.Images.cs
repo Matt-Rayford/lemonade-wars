@@ -89,6 +89,9 @@ namespace LemonadeWars.Unity
             texture.LoadImage(File.ReadAllBytes(fullPath));
             texture.filterMode = FilterMode.Trilinear;
             texture.anisoLevel = 4;
+            // Not the default Repeat: art drawn right up to its edges (a tightly cropped icon)
+            // would have its bottom row bleed in along the top as a stray line, and so round.
+            texture.wrapMode = TextureWrapMode.Clamp;
 
             string packedPath = Path.ChangeExtension(fullPath, null) +
                 ".mips" + Path.GetExtension(fullPath);

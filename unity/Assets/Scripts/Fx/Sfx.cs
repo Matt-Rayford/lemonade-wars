@@ -71,7 +71,22 @@ namespace LemonadeWars.Unity
             }
             if (clip != null)
             {
+                EnsureLoaded(clip);
                 _source.PlayOneShot(clip, volume);
+            }
+        }
+
+        /// <summary>
+        /// The project imports its clips without "Preload Audio Data", so a clip arrives as a name
+        /// with no samples behind it. Asking for it to be played does not reliably wait for them:
+        /// the first play of a clip in a session could come out silent, which for a sound heard
+        /// once a game (the Black Market refresh) meant never hearing it at all.
+        /// </summary>
+        public static void EnsureLoaded(AudioClip clip)
+        {
+            if (clip.loadState == AudioDataLoadState.Unloaded)
+            {
+                clip.LoadAudioData();
             }
         }
 

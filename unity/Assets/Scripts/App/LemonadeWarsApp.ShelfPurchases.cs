@@ -127,7 +127,11 @@ namespace LemonadeWars.Unity
             {
                 var onlyMove = moves[0];
                 _table.GlideShelfCard(_table.SupplyArtOf(standTypeId), _table.StandSupplyWorld(standTypeId),
-                    _table.NextStandSlotWorld(), () => Submit(onlyMove));
+                    _table.NextStandSlotWorld(), () =>
+                    {
+                        _boughtStandSlidAhead = true; // it is already where it belongs: no second slide
+                        Submit(onlyMove);
+                    });
                 return;
             }
             _table.BeginSupplyStickyDrag(standTypeId);
@@ -143,6 +147,7 @@ namespace LemonadeWars.Unity
                     (m as BuyStand)?.InsertIndex == insertIndex ||
                     (m as InitialBuyStand)?.InsertIndex == insertIndex)
                 ?? moves[moves.Count - 1];
+            _boughtStandLanding = Input.mousePosition; // it slides into its cell from where it was set down
             Submit(pick);
         }
 

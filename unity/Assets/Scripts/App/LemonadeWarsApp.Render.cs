@@ -40,9 +40,10 @@ namespace LemonadeWars.Unity
             RenderTableSurfaces(groups);
             MaybeAnnounceTurn();
             EndPlayerPickForMovedDecision(groups);
-            // Decisions wait behind the theatre, and behind a turn handover the banner has yet
-            // to announce: a turn-start choice must not open over the previous roll's payout.
-            if (TheatreHoldsModals() || TurnHandoverPending())
+            // Decisions wait behind the theatre, behind a turn handover the banner has yet to
+            // announce (a turn-start choice must not open over the previous roll's payout), and
+            // behind a roll's own payout: what a sale triggers comes after what it earned.
+            if (TheatreHoldsModals() || TurnHandoverPending() || RollPayoutOwed())
             {
                 return;
             }
@@ -80,7 +81,6 @@ namespace LemonadeWars.Unity
                 _table.Render(View, _db, actionable);
                 _table.SetLog(_actionLog);
                 RenderActionBar(actionable);
-                RenderTurnActions(actionable);
             }
             catch (System.Exception e)
             {
@@ -142,7 +142,7 @@ namespace LemonadeWars.Unity
             IsMyTurn() && !_wasMyTurn &&
             (TheatreHoldsModals() ||
              // A waiting Spoiled Rotten roll is thrown AFTER the banner, so it cannot hold the banner back.
-             (!_turnStartRollWaiting && (View.PendingRollValue != null || EarningsStillShowing())));
+             (!RollWaitingToBeThrown && (View.PendingRollValue != null || EarningsStillShowing())));
 
         /// <summary>A modal is held back while theatre plays; the reaction strip waits for the same beat.</summary>
         private bool TheatreHoldsModals() =>

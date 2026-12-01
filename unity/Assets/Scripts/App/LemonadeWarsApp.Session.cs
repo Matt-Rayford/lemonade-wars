@@ -83,7 +83,7 @@ namespace LemonadeWars.Unity
             // The per-game reset checklist: add every new field that holds one game's state here.
             _earningsInFlight.Clear();
             _spendingHeld.Clear();
-            _turnStartRollWaiting = false;
+            _rollsWaitingToBeThrown = 0;
             _rollDraws.Clear();
             _rollEarnings = null;
             _table.ViewedBoardPlayer = -1;
@@ -99,7 +99,11 @@ namespace LemonadeWars.Unity
             _hiddenMarketIds.Clear();
             _liftedMarketIds.Clear();
             _handCardsInFlight.Clear();
+            _drawsNotYetShown.Clear();
             _equippedInFlight.Clear();
+            _standsInFlight.Clear();
+            _boughtStandLanding = null;
+            _boughtStandSlidAhead = false;
             _afterTurnBanner.Clear();
             _shelfDeparture = null;
             _timeoutCardInFlight = false;
@@ -113,6 +117,7 @@ namespace LemonadeWars.Unity
             _modalRevision = -1;
             _wasMyTurn = false;
             _actionLog.Clear();
+            _heldLogLines.Clear();
             _drawRunText = null;
             _endShown = false;
             PreloadTableVoices();
@@ -139,7 +144,7 @@ namespace LemonadeWars.Unity
             _session = null;
             _remote = null;
             _screen = Screen.Menu;
-            UiKit.Clear(_turnActionRow);
+            UiKit.Clear(_tableActionHost);
             _table.DropShelfGhosts();
             _table.HideTimeoutCard();
             _table.SetVisible(false);
@@ -151,7 +156,7 @@ namespace LemonadeWars.Unity
             _playTheatre.Clear();
             _earningsInFlight.Clear();
             _spendingHeld.Clear();
-            _turnStartRollWaiting = false;
+            _rollsWaitingToBeThrown = 0;
             _rollDraws.Clear();
             _rollEarnings = null;
             _lobby.ShowMenu(status);

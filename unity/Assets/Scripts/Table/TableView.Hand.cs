@@ -16,6 +16,9 @@ namespace LemonadeWars.Unity
         public int? StagedHandCardId;
         /// <summary>True for a card still in flight from the pile: it holds its fan slot, drawn invisible.</summary>
         public System.Func<int, bool> HandCardInvisible;
+        /// <summary>True for a card the player holds but has not been shown receiving yet: the fan leaves it out
+        /// altogether, with no gap. A slot opened now would sit empty through whatever plays before the card arrives.</summary>
+        public System.Func<int, bool> HandCardNotYetShown;
 
         public System.Action<int> OnHandCard;      // lemon instance id
 
@@ -59,6 +62,10 @@ namespace LemonadeWars.Unity
             _handSignature = signature;
 
             RememberHandCardHeights();
+            DropCarriedReaction();
+            // A card destroyed under a drag never reports the drag's end, which is what clears this:
+            // left set, it would swallow every click on the new fan.
+            _handGestureBecameDrag = false;
             UiKit.Clear(_handHost);
             _handFrames.Clear();
             if (hand.Count == 0 && !canDraw)
@@ -95,6 +102,7 @@ namespace LemonadeWars.Unity
             view.Hand
                 .Where(card => hiddenIds == null || !hiddenIds.Contains(card.InstanceId))
                 .Where(card => card.InstanceId != StagedHandCardId)
+                .Where(card => HandCardNotYetShown?.Invoke(card.InstanceId) != true)
                 .OrderBy(card => HandGroupRank(card.DefId))
                 .ThenBy(card => _db.Lemon(card.DefId).Name)
                 .ThenBy(card => card.InstanceId)
@@ -189,9 +197,20 @@ namespace LemonadeWars.Unity
 
             if (isPlayable)
             {
-                UiKit.AddClick(image.gameObject, () => ActivateHandCard(cardId));
+                UiKit.AddClick(image.gameObject, () =>
+                {
+                    // Unity still sends the click when a drag ends back over the card it began on,
+                    // and sends it before the drag's own ending: a card carried out and brought
+                    // home, or an aim let go over the hand, is not a press on the card.
+                    if (!_handGestureBecameDrag)
+                    {
+                        ActivateHandCard(cardId);
+                    }
+                });
             }
-            WireHandCardDrag(image.gameObject, cardId, isPlayable);
+            bool isSlapDown = moves != null && moves.Count == 1 && moves[0] is RespondToWindow &&
+                              !CanAimFromHand(cardId);
+            WireHandCardDrag(image, cardId, isPlayable, isSlapDown);
             WireHandCardHover(image.gameObject, cardId, frame, motion, fanIndex, restY);
             _preview.Attach(image.gameObject, texture);
         }

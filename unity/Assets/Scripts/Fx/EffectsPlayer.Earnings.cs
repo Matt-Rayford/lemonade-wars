@@ -45,6 +45,12 @@ namespace LemonadeWars.Unity
                 arrive(); // nothing to show: the cash just updates
                 return;
             }
+            if (earn.Amount > 0)
+            {
+                // With the pile itself, whoever it is for: every earner's money is heard arriving,
+                // and no path that stages a payout can forget the sound.
+                Sfx.Play(Sfx.Coins);
+            }
             AddRiderCards((RectTransform)fan.transform, earn.RiderCardArt, earn.RiderCardCount);
             var showcase = ShowcaseSpot(earn.PlayerId) + new Vector2(BillPileRightShiftPx, 0);
             fan.GrowAndFadeIn = false;

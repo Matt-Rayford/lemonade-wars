@@ -163,11 +163,9 @@ namespace LemonadeWars.Unity
             UiKit.AddHover(button.gameObject,
                 () => image.color = new Color(1f, 0.92f, 0.45f),
                 () => image.color = idle);
-            UiKit.AddClick(button.gameObject, () =>
-            {
-                Sfx.Play(Sfx.RefreshMarket); // the shelf being swept, not a UI click
-                OnRefreshMarket?.Invoke();
-            });
+            // Silent here: the sweep has its own sound, played as the shelf is seen to be swept
+            // (whoever paid for it), so it cannot run ahead of the cards.
+            UiKit.AddClick(button.gameObject, () => OnRefreshMarket?.Invoke());
         }
 
         /// <param name="inert">A stand-in for a card already gone: looks the part, does nothing.</param>

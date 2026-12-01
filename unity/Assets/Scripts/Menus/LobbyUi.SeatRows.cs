@@ -9,7 +9,7 @@ namespace LemonadeWars.Unity
         private static readonly Color RemoveButtonIdle = new Color(0.72f, 0.24f, 0.20f, 0.95f);
         private static readonly Color PlainRowColor = new Color(0, 0, 0, 0.30f);
         private const float SeatLabelInsetPx = 16f;
-        private const float BotIconHeightPx = 24f;
+        private const float BotIconHeightPx = 27.6f;
         private const float BotIconGapPx = 10f;
         /// <summary>What servers before the robot icon appended to a bot's name; still found in rooms saved back then.</summary>
         private const string LegacyBotNameSuffix = " (bot)";

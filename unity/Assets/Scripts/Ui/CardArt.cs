@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using LemonadeWars.Engine.Core;
 using LemonadeWars.Engine.Data;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
@@ -60,6 +61,20 @@ namespace LemonadeWars.Unity
 
         /// <summary>For when no specific copy of the stand is in question.</summary>
         public Texture2D Stand(string standTypeId) => Stand(standTypeId, Shape.Square);
+
+        /// <summary>
+        /// The art of each Bragging Rights card a player holds. The cards differ by price, and which
+        /// ones a player has depends on when they bought, not on how many they own. A card the view
+        /// does not name (a server from before it told us) falls back to the ladder's start.
+        /// </summary>
+        public IEnumerable<Texture2D> BraggingRightsHeldBy(PlayerView.PlayerPanel player)
+        {
+            for (int owned = 0; owned < player.BraggingRights; owned++)
+            {
+                int card = owned < player.BraggingRightsCards.Count ? player.BraggingRightsCards[owned] : owned;
+                yield return BraggingRights(card) ?? Back("braggingRights");
+            }
+        }
 
         public Texture2D BraggingRights(int index)
         {

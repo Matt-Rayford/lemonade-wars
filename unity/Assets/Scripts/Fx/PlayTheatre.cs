@@ -42,6 +42,8 @@ namespace LemonadeWars.Unity
         private RectTransform _badge;
         private RectTransform _loot;
         private CanvasGroup _lootGroup;
+        /// <summary>How far past the staged card's edges a carried reaction still counts as dropped on it.</summary>
+        private const float ReactionDropReachPx = 110f;
         private Vector2 _lootShowcase;
         private bool _isLootTaken;
         private Vector2 _lootTo;
@@ -247,6 +249,21 @@ namespace LemonadeWars.Unity
             _lootDestination = destinationWorld;
             _lootEndScale = endScale;
             _lootArrived = onArrive;
+        }
+
+        /// <summary>
+        /// A screen point on or close around the staged play: the drop zone for a reaction carried
+        /// to it. Generous, since the pile of answers spreads past the card's own edges. False when nothing is staged.
+        /// </summary>
+        public bool IsOverStagedPlay(Vector2 screenPosition)
+        {
+            if (!IsActive || _chip == null)
+            {
+                return false;
+            }
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(_chip, screenPosition, null, out var onCard);
+            return Mathf.Abs(onCard.x) <= CardWidth / 2f + ReactionDropReachPx &&
+                   Mathf.Abs(onCard.y) <= CardHeight / 2f + ReactionDropReachPx;
         }
 
         /// <summary>This player's staged play has a card beside it that they are taking.</summary>

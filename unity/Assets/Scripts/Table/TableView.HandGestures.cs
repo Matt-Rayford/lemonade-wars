@@ -1,11 +1,26 @@
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace LemonadeWars.Unity
 {
-    // Hand gestures: a press on a card plays it, a drag out of the band aims it, and the
-    // band's outer edges scroll a wide hand.
+    // Hand gestures: a press on a card plays it, a drag out of the band aims it or carries a
+    // reaction to the play it answers, and the band's outer edges scroll a wide hand.
     public sealed partial class TableView
     {
+        /// <summary>
+        /// Whether a reaction let go at this screen point lands on what it answers. Set by the app,
+        /// which knows where the staged play sits; null accepts anywhere off the hand.
+        /// </summary>
+        public System.Func<Vector2, bool> ReactionDropAccepts;
+
+        /// <summary>The carried card swells this much over a spot it can be dropped on.</summary>
+        private const float ReactionOverTargetScale = 1.12f;
+        private const float HandCardCarriedAlpha = 0.3f;
+
+        private int _carriedReactionId = -1;
+        private RectTransform _carriedReactionGhost;
+        private RawImage _carriedReactionFace;
+
         private const float HandEdgeScrollZone = 0.2f;
         private const float HandEdgeScrollPxPerSecond = 900f;
 
@@ -18,13 +33,14 @@ namespace LemonadeWars.Unity
             Mathf.Max(20f, _handHost.rect.width * 0.05f);
 
         /// <summary>On every card, playable or not, so any drag hides the hover preview; only arming an aim needs a legal play.</summary>
-        private void WireHandCardDrag(GameObject cardFace, int cardId, bool isPlayable)
+        /// <param name="isSlapDown">A reaction with nothing to aim (a Tantrum): a click plays it, and so does carrying it to the play it answers.</param>
+        private void WireHandCardDrag(RawImage cardFace, int cardId, bool isPlayable, bool isSlapDown)
         {
-            var drag = cardFace.AddComponent<DragRelay>();
-            drag.CanStartDrag = () => isPlayable && _attackCardId < 0 && CanAimFromHand(cardId);
+            var drag = cardFace.gameObject.AddComponent<DragRelay>();
+            drag.CanStartDrag = () => isPlayable && _attackCardId < 0 && (isSlapDown || CanAimFromHand(cardId));
             drag.Began = BeginHandCardDrag;
-            drag.Moved = position => MoveHandCardDrag(cardId, isPlayable, position);
-            drag.Ended = _ => EndHandCardDrag(cardId, isPlayable);
+            drag.Moved = position => MoveHandCardDrag(cardId, isPlayable, isSlapDown, cardFace, position);
+            drag.Ended = position => EndHandCardDrag(cardId, isPlayable, position);
         }
 
         /// <summary>Dragging a hand card off the fan only does something for cards that aim: at a player, or at the shelf.</summary>
@@ -34,14 +50,21 @@ namespace LemonadeWars.Unity
 
         private void BeginHandCardDrag(Vector2 position)
         {
+            DropCarriedReaction(); // nothing is carried over from a drag that never got its release
             _attackDragAborted = false;
             _handDragStart = position;
             _handGestureBecameDrag = false;
             _preview.SetDragging(true);
         }
 
-        private void MoveHandCardDrag(int cardId, bool isPlayable, Vector2 position)
+        private void MoveHandCardDrag(int cardId, bool isPlayable, bool isSlapDown, RawImage cardFace,
+            Vector2 position)
         {
+            if (_carriedReactionId == cardId)
+            {
+                CarryReactionTo(position);
+                return;
+            }
             if (_attackCardId >= 0)
             {
                 return;
@@ -53,10 +76,62 @@ namespace LemonadeWars.Unity
                     _handGestureBecameDrag = true;
                 }
             }
+            else if (isPlayable && isSlapDown && HandCardInvisible?.Invoke(cardId) != true)
+            {
+                PickUpReaction(cardId, cardFace, position);
+            }
             else if (isPlayable && !_attackDragAborted)
             {
                 ArmAimFromHandDrag(cardId);
             }
+        }
+
+        /// <summary>The card left the hand under the cursor: a copy rides with it, and the one in the fan fades to mark its place.</summary>
+        private void PickUpReaction(int cardId, RawImage cardFace, Vector2 position)
+        {
+            DropCarriedReaction();
+            _handGestureBecameDrag = true;
+            _carriedReactionId = cardId;
+            _carriedReactionFace = cardFace;
+            cardFace.color = new Color(1f, 1f, 1f, HandCardCarriedAlpha);
+            _carriedReactionGhost = BuildShelfGhost((Texture2D)cardFace.texture);
+            CarryReactionTo(position);
+        }
+
+        private void CarryReactionTo(Vector2 position)
+        {
+            if (_carriedReactionGhost == null)
+            {
+                return;
+            }
+            _carriedReactionGhost.position = position;
+            _carriedReactionGhost.localScale = Vector3.one *
+                (ReactionLandsAt(position) ? ReactionOverTargetScale : 1f);
+        }
+
+        /// <summary>Never back in the hand: letting go there is changing your mind.</summary>
+        private bool ReactionLandsAt(Vector2 position) =>
+            !RectTransformUtility.RectangleContainsScreenPoint(_handHost, position) &&
+            (ReactionDropAccepts == null || ReactionDropAccepts(position));
+
+        /// <summary>
+        /// Puts a carried reaction back without playing it. Also called when the fan is rebuilt
+        /// under the drag (its window closed): the card being dragged is destroyed with the fan, and
+        /// no release will ever come to clear the copy on the cursor.
+        /// </summary>
+        private void DropCarriedReaction()
+        {
+            if (_carriedReactionGhost != null)
+            {
+                Object.Destroy(_carriedReactionGhost.gameObject);
+            }
+            if (_carriedReactionFace != null)
+            {
+                _carriedReactionFace.color = Color.white;
+            }
+            _carriedReactionGhost = null;
+            _carriedReactionFace = null;
+            _carriedReactionId = -1;
         }
 
         private void ArmAimFromHandDrag(int cardId)
@@ -77,9 +152,18 @@ namespace LemonadeWars.Unity
             }
         }
 
-        private void EndHandCardDrag(int cardId, bool isPlayable)
+        private void EndHandCardDrag(int cardId, bool isPlayable, Vector2 position)
         {
-            if (_attackCardId == cardId && _attackDragMode)
+            if (_carriedReactionId == cardId)
+            {
+                bool lands = ReactionLandsAt(position);
+                DropCarriedReaction();
+                if (lands)
+                {
+                    OnHandCard?.Invoke(cardId); // played exactly as a click on it would
+                }
+            }
+            else if (_attackCardId == cardId && _attackDragMode)
             {
                 FinishAttackTargeting();
             }

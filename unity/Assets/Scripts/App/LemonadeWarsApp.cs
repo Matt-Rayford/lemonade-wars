@@ -64,7 +64,6 @@ namespace LemonadeWars.Unity
         private PlayTheatre _playTheatre;
         /// <summary>The hand drawn over anything being stolen: a staged card, a pile of bills.</summary>
         private Texture2D _grabIcon;
-        private RectTransform _turnActionRow;
         /// <summary>The message strip's vertical band on screen (0 bottom, 1 top): between the shelf and the board.</summary>
         private const float MessageStripBottom = 0.697f;
         private const float MessageStripTop = 0.77f;
@@ -160,7 +159,7 @@ namespace LemonadeWars.Unity
             _dice.Linger = View != null && View.PendingRollValue != null;
             // A waiting Spoiled Rotten roll already holds earnings of its own: the die on the table
             // belongs to the roll before it, and stays only while that roll's payouts are playing.
-            _dice.KeepForEarnings = _turnStartRollWaiting ? _fx.IsBusy : EarningsStillShowing();
+            _dice.KeepForEarnings = RollWaitingToBeThrown ? _fx.IsBusy : EarningsStillShowing();
             _dice.Tick();
             if (_dice.HeadlineRevision != _shownDiceHeadline)
             {
@@ -237,8 +236,11 @@ namespace LemonadeWars.Unity
             _picker.Hide();
             _reaction.Hide();
             _turnBanner.Hide();
-            _dice.Clear();
+            // Effects first: tearing the queue down delivers a die still waiting in it, which the
+            // sweep of the dice then takes away with the rest.
             _fx.Clear();
+            _dice.Clear();
+            ReleaseLogLinesHeldForDice();
             _playTheatre.Clear();
             _renderedRevision = -1;
             _modalRevision = -1;

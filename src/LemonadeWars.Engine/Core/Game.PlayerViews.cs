@@ -78,6 +78,7 @@ namespace LemonadeWars.Engine.Core
             Stands = player.Stands.Select(stand => StandPanelFor(player, stand)).ToList(),
             FirstDibsClaimed = player.FirstDibsClaimed.ToList(),
             BraggingRights = player.BraggingRights,
+            BraggingRightsCards = player.BraggingRightsCards.ToList(),
             InGameVictoryPoints = player.InGameVictoryPoints,
             // Kept Lemon Lords are secret until the game is over.
             FinishedLords = State.Stage == GameStage.Finished

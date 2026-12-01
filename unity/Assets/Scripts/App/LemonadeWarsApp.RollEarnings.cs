@@ -15,9 +15,12 @@ namespace LemonadeWars.Unity
         private Dictionary<int, int> _rollEarnings;
         /// <summary>Cards the roll in progress dealt (Meditation, Revelation), by player: shown with that player's payout.</summary>
         private readonly Dictionary<int, List<int>> _rollDraws = new Dictionary<int, List<int>>();
-        /// <summary>A Spoiled Rotten roll has happened in the engine but its die has not been thrown on screen
-        /// yet: its number, its payout and its response window all stay out of sight until it is.</summary>
-        private bool _turnStartRollWaiting;
+        /// <summary>A roll has happened in the engine but its die has not been thrown on screen yet (it waits
+        /// on the Your Turn banner, or on what is still playing ahead of it): its number, its payout and its
+        /// response window all stay out of sight until it is.</summary>
+        private bool RollWaitingToBeThrown => _rollsWaitingToBeThrown > 0;
+        /// <summary>A count, not a flag: a turn can end on its sale roll and two Trade Winds rolls, each waiting on the one before.</summary>
+        private int _rollsWaitingToBeThrown;
         private int _rollerId;
         /// <summary>Earned cash whose pile has not reached the bar yet; the bars show the old total meanwhile.</summary>
         private readonly Dictionary<int, int> _earningsInFlight = new Dictionary<int, int>();
@@ -30,38 +33,41 @@ namespace LemonadeWars.Unity
             _rollEarnings = new Dictionary<int, int>();
             _rollerId = roll.PlayerId;
 
-            void ThrowDie()
-            {
-                _turnStartRollWaiting = false;
-                // Played, not queued: it belongs to the throw, which passive effects wait behind.
-                Sfx.Play(Sfx.SaleRoll);
+            void ThrowDie() =>
                 _dice.Enqueue(NameOf(roll.PlayerId), roll.Value, roll.PlayerId == _session.Seat,
                     roll.Purpose,
                     roll.StandInstanceId is int standId ? StandName(standId) : null,
                     onLanded);
+            void ThrowDieThatWaited()
+            {
+                _rollsWaitingToBeThrown = System.Math.Max(0, _rollsWaitingToBeThrown - 1);
+                ThrowDie();
             }
 
-            if (roll.Purpose != RollPurpose.SpoiledRotten)
+            // Spoiled Rotten rolls at turn start, in the same burst as the sale roll before it: on
+            // the viewer's own turn it is thrown only after ONWARD!.
+            if (roll.Purpose == RollPurpose.SpoiledRotten && AwaitingTurnBanner())
             {
-                ThrowDie();
-                return;
+                _rollsWaitingToBeThrown++;
+                _afterTurnBanner.Add(ThrowDieThatWaited);
             }
-            // Spoiled Rotten rolls at turn start, in the same burst as the sale roll before it. It is
-            // thrown only once that roll has paid out, and on the viewer's own turn only after ONWARD!.
-            _turnStartRollWaiting = true;
-            if (AwaitingTurnBanner())
+            // Something is still playing, most often the roll before this one in the same burst
+            // (the turn's sale, then a Trade Winds or Spoiled Rotten roll) whose payout was staged
+            // just above. This die waits its turn in the queue: one roll is thrown, pays out, and
+            // only then is the next thrown, instead of both dice tumbling ahead of either payout.
+            else if (roll.Purpose == RollPurpose.SpoiledRotten || _fx.IsBusy)
             {
-                _afterTurnBanner.Add(ThrowDie);
+                _rollsWaitingToBeThrown++;
+                QueueOnTable(ThrowDieThatWaited); // never into a game that was left while it waited
             }
             else
             {
-                _fx.QueueCallback(ThrowDie); // behind the payouts just staged, ahead of whatever follows
+                ThrowDie();
             }
         }
 
         private void HandleDieRerolled(DieRerolled reroll, System.Action onLanded)
         {
-            Sfx.Play(Sfx.SaleRoll);
             _dice.EnqueueReroll(NameOf(reroll.ByPlayerId), reroll.NewValue,
                 reroll.ByPlayerId == _session.Seat, onLanded);
         }
@@ -123,20 +129,28 @@ namespace LemonadeWars.Unity
             _rollEarnings != null || _earningsInFlight.Values.Any(held => held > 0);
 
         /// <summary>
+        /// The roll is settled in the engine, but its earnings have not been handed to the effects
+        /// queue yet. Once they have, the queue itself holds everything behind them; until then
+        /// nothing else knows a payout is coming. A roll whose window sat open is the case that
+        /// matters: by the time it resolves the die is long at rest and no theatre is playing, so a
+        /// Juice-box Joey pick raised by that very sale would open ahead of the money that came first.
+        /// </summary>
+        private bool RollPayoutOwed() => _rollEarnings != null && View.PendingRollValue == null;
+
+        /// <summary>
         /// Response windows can hold a roll open for several frames, so its earnings are
         /// staged only once the pending roll is gone.
         /// </summary>
         private void FlushRollEarnings()
         {
-            if (_rollEarnings == null || View == null || View.PendingRollValue != null || _turnStartRollWaiting)
+            if (_rollEarnings == null || View == null || View.PendingRollValue != null || RollWaitingToBeThrown)
             {
                 return;
             }
-            if (_rollEarnings.TryGetValue(_session.Seat, out int mine) && mine > 0)
-            {
-                _fx.QueueSound(Sfx.Coins);
-            }
             StageRollEarnings();
+            // Whatever waited on the payout (see RollPayoutOwed) is looked at again: behind the
+            // piles if there are any, at once if the roll paid nobody.
+            ReopenHeldModals();
         }
 
         /// <summary>
@@ -192,6 +206,10 @@ namespace LemonadeWars.Unity
                     : drawnIds.Count;
                 if (amount <= 0 && drawnCount == 0)
                 {
+                    // Nothing to show, but a card this roll dealt may still be marked as on its way
+                    // (dealt, then handed straight on by a give-back): with no payout to release it,
+                    // it would stay out of the fan for good if it ever came back to this hand.
+                    ShowHeldRollDraws(drawnIds);
                     continue;
                 }
                 if (drawnCount > 0 && playerId == _session.Seat)
@@ -217,7 +235,7 @@ namespace LemonadeWars.Unity
             }
             foreach (int drawnId in drawnIds)
             {
-                _handCardsInFlight.Remove(drawnId);
+                _drawsNotYetShown.Remove(drawnId);
             }
             _renderedRevision = -1;
         }

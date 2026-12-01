@@ -24,6 +24,12 @@ namespace LemonadeWars.Engine.Core
         public List<string> FirstDibsClaimed { get; } = new List<string>();
         /// <summary>Bragging Rights cards purchased (1 VP each).</summary>
         public int BraggingRights { get; set; }
+        /// <summary>
+        /// Which of the Bragging Rights cards those are, in the order bought: each one's place in
+        /// the price ladder (0 = the $16 card). The cards differ, and the third one sold is the $20
+        /// card whoever buys it.
+        /// </summary>
+        public List<int> BraggingRightsCards { get; } = new List<int>();
 
         /// <summary>VP visible during play; the game-end trigger checks this (Lemon Lords score later).</summary>
         public int InGameVictoryPoints => FirstDibsClaimed.Count + BraggingRights;

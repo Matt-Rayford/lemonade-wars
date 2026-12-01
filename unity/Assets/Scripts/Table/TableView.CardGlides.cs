@@ -12,6 +12,9 @@ namespace LemonadeWars.Unity
         private const float GhostHeightPx = 210f;
         private const float GhostAlpha = 0.92f;
         private const float ShelfGlideSeconds = 0.5f;
+        /// <summary>A bought card's slide into its tucked place: brisker than the other glides, it is a short hop.</summary>
+        private const float PurchaseSlideSeconds = 0.3f;
+        private const float BoughtCardLingerSeconds = 0.1f;
         /// <summary>Draws in one burst (draw 2) leave the pile one after another, not as one card.</summary>
         private const float DrawStaggerSeconds = 0.12f;
         private const float DrawToChipFadeFrom = 0.6f;
@@ -93,10 +96,14 @@ namespace LemonadeWars.Unity
         /// invisible in its slot first, so the destination is only read when the flight
         /// starts, once the fan has been laid out.
         /// </summary>
-        public void GlideCardToHand(Texture2D art, Vector3? fromWorld, int instanceId, System.Action onArrive)
+        /// <param name="onTakeOff">The card leaves the pile, now: for the sound of the draw. Several cards drawn
+        /// together leave one after another, and each is heard as it goes.</param>
+        public void GlideCardToHand(Texture2D art, Vector3? fromWorld, int instanceId, System.Action onArrive,
+            System.Action onTakeOff = null)
         {
             if (fromWorld == null || art == null)
             {
+                onTakeOff?.Invoke();
                 onArrive?.Invoke();
                 return;
             }
@@ -105,6 +112,7 @@ namespace LemonadeWars.Unity
             motion.Delay = NextDrawDelay();
             motion.OnStart = () =>
             {
+                onTakeOff?.Invoke();
                 var placement = HandCardPlacement(instanceId);
                 if (placement == null)
                 {
@@ -113,6 +121,38 @@ namespace LemonadeWars.Unity
                 motion.To = _canvasRoot.InverseTransformPoint(placement.Value.Center);
                 motion.EndScale = placement.Value.Width / GhostWidthPx;
             };
+            motion.OnArrive = () => onArrive?.Invoke();
+        }
+
+        /// <summary>
+        /// Something just bought slides to its place on the viewed board: a Black Market card to
+        /// its tucked spot, a stand to its cell in the row. The board renders it invisible there
+        /// first, so <paramref name="homeWorld"/> is only read when the flight starts; with that
+        /// board out of view the flight ends where it began.
+        /// </summary>
+        public void GlideBoughtCardHome(Texture2D art, Vector3? fromWorld, System.Func<Vector3?> homeWorld,
+            System.Action onArrive)
+        {
+            if (fromWorld == null || art == null)
+            {
+                onArrive?.Invoke();
+                return;
+            }
+            Vector2 from = _canvasRoot.InverseTransformPoint(fromWorld.Value);
+            var motion = GlideGhost(BuildShelfGhost(art), from, from, PurchaseSlideSeconds);
+            motion.OnStart = () =>
+            {
+                var home = homeWorld();
+                if (home == null)
+                {
+                    return;
+                }
+                motion.To = _canvasRoot.InverseTransformPoint(home.Value);
+                motion.EndScale = BoardCardWidthPx / GhostWidthPx;
+            };
+            // The board only draws the real card on its next render: the ghost stays over the
+            // spot until then, or the card would blink out between the two.
+            motion.LingerAfterArrivalSeconds = BoughtCardLingerSeconds;
             motion.OnArrive = () => onArrive?.Invoke();
         }
 
@@ -125,6 +165,11 @@ namespace LemonadeWars.Unity
             motion.Duration = seconds;
             motion.ArcHeight = 0f;
             motion.VisibleWhileWaiting = true;
+            // In place and in sight this very frame. The motion only takes over on its first
+            // update, a frame from now: until then the ghost would sit unseen at the screen's
+            // centre, and whatever it stands in for would blink out for that frame.
+            ghost.anchoredPosition = from;
+            ghost.GetComponent<CanvasGroup>().alpha = 1f;
             return motion;
         }
 

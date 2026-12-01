@@ -86,6 +86,11 @@ namespace LemonadeWars.Engine.Tests
             nextPlayer.Money = 100;
             game.Apply(new BuyBraggingRights { PlayerId = next });
             Assert.Equal(100 - 18, nextPlayer.Money);
+
+            // Each holds the card they bought: the second one sold is the $18 card, though it is its buyer's first.
+            Assert.Equal(new[] { 0 }, player.BraggingRightsCards);
+            Assert.Equal(new[] { 1 }, nextPlayer.BraggingRightsCards);
+            Assert.Equal(new[] { 1 }, game.ViewFor(active).Players[next].BraggingRightsCards);
         }
 
         [Fact]
