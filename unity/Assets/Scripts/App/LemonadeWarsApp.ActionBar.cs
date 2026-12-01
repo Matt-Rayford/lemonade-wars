@@ -68,9 +68,9 @@ namespace LemonadeWars.Unity
         {
             foreach (var move in groups.BarMoves)
             {
-                // These live on the table or in the top-right chip row.
+                // These live on the table or in the message strip.
                 if (move is RefreshMarket || move is DrawLemonCard ||
-                    move is EndTurn || move is InitialBuyEnd)
+                    move is EndTurn || move is InitialBuyEnd || move is UseTurnAbility)
                 {
                     continue;
                 }
@@ -86,12 +86,17 @@ namespace LemonadeWars.Unity
             var endTurn = groups.BarMoves.FirstOrDefault(m => m is EndTurn);
             if (endTurn != null && View.ActionsRemaining == 0)
             {
+                _tableMessage.text = "";
+                if (!TurnHandoverPending())
+                {
+                    OfferTurnAbilitiesBeforeEndTurn(groups);
+                }
                 // Silent click: the sale roll has its own sound.
                 AddTableActionButton("End Turn & Sell", endTurn, clickSound: null);
             }
             else if (endTurn != null && !TurnHandoverPending())
             {
-                OfferEarlyEndTurnBesideTheWords(endTurn);
+                OfferEarlyEndTurnBesideTheWords(endTurn, groups);
             }
             var passDraft = groups.BarMoves.FirstOrDefault(m => m is InitialBuyEnd);
             if (passDraft != null)
@@ -102,11 +107,11 @@ namespace LemonadeWars.Unity
         }
 
         /// <summary>
-        /// Actions still in hand: the strip keeps its words and adds the way out after them,
-        /// "Your Turn (2 actions) or [End Turn & Sell]". The words move into the button row so
-        /// the two sit side by side, centred as one line.
+        /// Actions still in hand: the strip keeps its words and adds the ways on after them,
+        /// "Your Turn (2 actions) or [Use Liquid Energy] or [End Turn & Sell]". The words move into
+        /// the button row so everything sits side by side, centred as one line.
         /// </summary>
-        private void OfferEarlyEndTurnBesideTheWords(GameAction endTurn)
+        private void OfferEarlyEndTurnBesideTheWords(GameAction endTurn, MoveGroups groups)
         {
             string words = _tableMessage.text;
             _tableMessage.text = "";
@@ -115,7 +120,22 @@ namespace LemonadeWars.Unity
                 AddStripText(words);
                 AddStripText("or");
             }
+            OfferTurnAbilitiesBeforeEndTurn(groups);
             AddStripButton("End Turn & Sell", endTurn, clickSound: null); // silent, as above
+        }
+
+        /// <summary>
+        /// An equipped card to use this turn (Liquid Energy) is one more thing the turn can do, so it
+        /// joins the strip's line of choices, ahead of the one that ends the turn:
+        /// "... [Use Liquid Energy] or [End Turn & Sell]".
+        /// </summary>
+        private void OfferTurnAbilitiesBeforeEndTurn(MoveGroups groups)
+        {
+            foreach (var ability in groups.BarMoves.Where(move => move is UseTurnAbility))
+            {
+                AddStripButton(_session.LabelFor(ability), ability, Sfx.ButtonClick);
+                AddStripText("or");
+            }
         }
 
         private void AddTableActionButton(string label, GameAction move, string clickSound)

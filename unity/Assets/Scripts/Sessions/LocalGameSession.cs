@@ -58,32 +58,8 @@ namespace LemonadeWars.Unity
                     botIndex++;
                 }
             }
-            SeedDebugHandCard(humanSeat, "rummage-sale");
             AddLog($"New game — {names.Length} players, you are {names[humanSeat]}.");
             Refresh();
-        }
-
-        /// <summary>
-        /// TEMPORARY (testing a card's table flow): swap one copy of a card from the
-        /// deck into the human's opening hand, trading out their first card so the
-        /// hand size stays honest. Solo games only; delete the call when done.
-        /// </summary>
-        private void SeedDebugHandCard(int seat, string defId)
-        {
-            var state = _game.State;
-            var hand = state.Players[seat].Hand;
-            if (hand.Any(id => state.LemonInstances[id].DefId == defId))
-            {
-                return;
-            }
-            int deckIndex = state.LemonDeck.FindIndex(id => state.LemonInstances[id].DefId == defId);
-            if (deckIndex < 0 || hand.Count == 0)
-            {
-                return;
-            }
-            int swappedOut = hand[0];
-            hand[0] = state.LemonDeck[deckIndex];
-            state.LemonDeck[deckIndex] = swappedOut;
         }
 
         public string VoiceOf(int playerId) => playerId == Seat ? VoiceLines.VoiceForTable : VoiceLines.NoVoice;
