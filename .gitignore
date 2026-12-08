@@ -7,6 +7,8 @@ obj/
 
 .DS_Store
 game-assets
+research_notes
+reports
 
 # Unity (project lives in unity/)
 unity/Library/
