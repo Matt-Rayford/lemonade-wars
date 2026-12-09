@@ -13,6 +13,7 @@ internal sealed class TestClient : IAsyncDisposable
     private readonly WebSocket _socket;
     private readonly Channel<JObject> _inbox = Channel.CreateUnbounded<JObject>();
     private readonly SemaphoreSlim _sendLock = new(1, 1);
+    private readonly List<JObject> _held = new();
     private readonly CancellationTokenSource _cts = new();
     private readonly Task _receiveLoop;
 
@@ -68,11 +69,46 @@ internal sealed class TestClient : IAsyncDisposable
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(timeoutSeconds));
         while (true)
         {
-            var message = await _inbox.Reader.ReadAsync(timeout.Token);
+            var message = await ReadAsync(timeout.Token);
             if (match(message))
             {
                 return message;
             }
+        }
+    }
+
+    /// <summary>Messages set aside by <see cref="NextAsyncKeepingOthers"/> are read again before anything newer.</summary>
+    private async Task<JObject> ReadAsync(CancellationToken cancellation)
+    {
+        if (_held.Count > 0)
+        {
+            var held = _held[0];
+            _held.RemoveAt(0);
+            return held;
+        }
+        return await _inbox.Reader.ReadAsync(cancellation);
+    }
+
+    /// <summary>Next message matching the predicate; the ones passed over are put back for later reads, in order.</summary>
+    public async Task<JObject> NextAsyncKeepingOthers(Func<JObject, bool> match, int timeoutSeconds = 20)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(timeoutSeconds));
+        var passedOver = new List<JObject>();
+        try
+        {
+            while (true)
+            {
+                var message = await _inbox.Reader.ReadAsync(timeout.Token);
+                if (match(message))
+                {
+                    return message;
+                }
+                passedOver.Add(message);
+            }
+        }
+        finally
+        {
+            _held.InsertRange(0, passedOver);
         }
     }
 

@@ -67,11 +67,11 @@ public sealed partial class Room
                 return;
             }
             clock.Running = true;
+            QueueClocksBroadcast();
         }
-        BroadcastClocks();
     }
 
-    // ---- BroadcastGameAsync step, run with _sync held
+    // ---- QueueGameBroadcast step, run with _sync held
 
     /// <summary>
     /// Arms a clock for each newly awaited human, keeps the clock of one still facing the same
@@ -160,21 +160,17 @@ public sealed partial class Room
             {
                 await Task.Delay(ClockTickMs);
                 TimeSpan now = stopwatch.Elapsed;
-                bool keepTicking = AdvanceClocks(now - lastTick, out var expiryEvents, out bool anyStarted);
+                bool keepTicking = AdvanceClocks(now - lastTick, out var expiryBroadcast);
                 lastTick = now;
                 if (!keepTicking)
                 {
                     return;
                 }
-                if (expiryEvents != null)
+                if (expiryBroadcast is QueuedBroadcast broadcast)
                 {
-                    await BroadcastGameAsync(expiryEvents);
+                    await FinishBroadcastAsync(broadcast);
                     // Not awaited: bot turns run long, and the clocks must keep ticking under them.
-                    _ = EnsureBotPumpAsync();
-                }
-                else if (anyStarted)
-                {
-                    BroadcastClocks();
+                    RunDetached(EnsureBotPumpAsync(), "bot pump");
                 }
             }
         }
@@ -200,10 +196,11 @@ public sealed partial class Room
     /// Returns false once the loop should end, releasing it under the same lock that decided so:
     /// a clock armed a moment later then finds no loop and starts one.
     /// </summary>
-    private bool AdvanceClocks(TimeSpan elapsed, out List<GameEvent>? expiryEvents, out bool anyStarted)
+    private bool AdvanceClocks(TimeSpan elapsed, out QueuedBroadcast? expiryBroadcast)
     {
-        expiryEvents = null;
-        anyStarted = false;
+        expiryBroadcast = null;
+        bool anyStarted = false;
+        List<GameEvent>? expiryEvents = null;
         lock (_sync)
         {
             if (!CanClocksAdvance())
@@ -237,6 +234,14 @@ public sealed partial class Room
                 expiryEvents ??= new List<GameEvent>();
                 ActForExpiredSeat(seatIndex, expiryEvents);
             }
+            if (expiryEvents != null)
+            {
+                expiryBroadcast = QueueGameBroadcast(expiryEvents);
+            }
+            else if (anyStarted)
+            {
+                QueueClocksBroadcast();
+            }
             return true;
         }
     }
@@ -265,16 +270,11 @@ public sealed partial class Room
         }
     }
 
-    private void BroadcastClocks()
+    /// <summary>Run with _sync held, so a clocks message can never overtake the update whose clocks it reports.</summary>
+    private void QueueClocksBroadcast()
     {
-        List<Seat> seats;
-        ActionClocksMessage message;
-        lock (_sync)
-        {
-            seats = _seats.Where(seat => !seat.IsBot).ToList();
-            message = new ActionClocksMessage { StateVersion = _stateVersion, Clocks = ClockInfos() };
-        }
-        foreach (var seat in seats)
+        var message = new ActionClocksMessage { StateVersion = _stateVersion, Clocks = ClockInfos() };
+        foreach (var seat in _seats.Where(seat => !seat.IsBot))
         {
             _ = seat.SendAsync(message);
         }
