@@ -3,9 +3,9 @@ using UnityEngine.UI;
 
 namespace LemonadeWars.Unity
 {
-    // Settings for the card voice lines: a checkbox that turns them on, and under it, only
-    // while they are on, a checkbox for the explicit takes, the voice your own cards speak in,
-    // and how loud voices are on this client.
+    // Settings for the card voice lines: under their own heading, a checkbox for hearing the
+    // other players' voices, one for the explicit takes, and the voice your own cards speak in
+    // (None silences it); and, for the Audio section, how loud voices are on this client.
     public sealed partial class LobbyUi
     {
         private const float SettingsRowHeightPx = 44f;
@@ -13,40 +13,40 @@ namespace LemonadeWars.Unity
         private const float CheckboxSizePx = 26f;
         /// <summary>The yellow of a ticked box stops this short of its rim.</summary>
         private const float CheckboxTickInsetPx = 5f;
-        private const int SettingsLabelFontSize = 18;
-        private static readonly Color SettingsLabelColor = new Color(0.8f, 0.8f, 0.8f);
 
-        private Image _playerVoicesTick;
+        private Image _otherVoicesTick;
         private Image _explicitModeTick;
-        private GameObject _myVoiceLabel;
         private RectTransform _myVoiceRow;
-        private GameObject _explicitModeCheckbox;
         private TMPro.TMP_Text _voiceVolumeLabel;
-        private GameObject _voiceVolumeSlider;
 
         private void BuildVoiceControls(Transform settingsColumn)
         {
-            AddCheckbox(settingsColumn, "Enable Player Voices", out _playerVoicesTick, () =>
+            AddSettingsHeading(settingsColumn, "Player Voices");
+            AddCheckbox(settingsColumn, "Other Player Voices", out _otherVoicesTick, () =>
             {
-                VoiceLines.HearVoices = !VoiceLines.HearVoices;
+                VoiceLines.HearOtherVoices = !VoiceLines.HearOtherVoices;
                 ShowVoiceSettings();
             });
-            _explicitModeCheckbox = AddCheckbox(settingsColumn, "Enable explicit mode", out _explicitModeTick, () =>
+            AddCheckbox(settingsColumn, "Explicit mode", out _explicitModeTick, () =>
             {
                 VoiceLines.ExplicitMode = !VoiceLines.ExplicitMode;
                 ShowVoiceSettings();
             });
 
-            _myVoiceLabel = AddSettingsLabel(settingsColumn, "Your Voice").gameObject;
+            AddSettingsLabel(settingsColumn, "Your Voice");
             _myVoiceRow = CreateButtonRow((RectTransform)settingsColumn, "MyVoice", Vector2.zero, Vector2.one);
             var voiceRowSize = _myVoiceRow.gameObject.AddComponent<LayoutElement>();
             voiceRowSize.preferredHeight = SettingsRowHeightPx;
             voiceRowSize.flexibleHeight = 0;
 
+            AddSettingsDivider(settingsColumn);
+        }
+
+        private void BuildVoiceVolumeControl(Transform settingsColumn)
+        {
             _voiceVolumeLabel = AddSettingsLabel(settingsColumn, "");
             var volumeSlider = UiKit.CreateSlider(settingsColumn,
                 steps: 100 / VoiceLines.VolumeStep, initialStep: VoiceLines.Volume / VoiceLines.VolumeStep);
-            _voiceVolumeSlider = volumeSlider.gameObject;
             volumeSlider.onValueChanged.AddListener(step =>
             {
                 VoiceLines.Volume = (int)step * VoiceLines.VolumeStep;
@@ -57,14 +57,6 @@ namespace LemonadeWars.Unity
                     VoiceLines.Audition(VoiceToSample());
                 }
             });
-        }
-
-        private static TMPro.TMP_Text AddSettingsLabel(Transform settingsColumn, string words)
-        {
-            var label = UiKit.CreateText(settingsColumn, words, SettingsLabelFontSize,
-                TextAnchor.MiddleLeft, SettingsLabelColor, body: true);
-            label.gameObject.AddComponent<LayoutElement>().minHeight = 24;
-            return label;
         }
 
         private void ShowVoiceVolume() =>
@@ -79,7 +71,7 @@ namespace LemonadeWars.Unity
                 : VoiceLines.Available[0];
 
         /// <summary>A box with its caption to the right; a click anywhere on the row flips it.</summary>
-        private static GameObject AddCheckbox(Transform settingsColumn, string caption, out Image tick,
+        private static void AddCheckbox(Transform settingsColumn, string caption, out Image tick,
             System.Action onFlip)
         {
             var rowGo = new GameObject(caption, typeof(RectTransform), typeof(Image),
@@ -130,20 +122,13 @@ namespace LemonadeWars.Unity
                 Sfx.Play(Sfx.ButtonClick);
                 onFlip();
             });
-            return rowGo;
         }
 
-        /// <summary>Redrawn after every change. The voice picker and the explicit box only exist for a player who has voices on.</summary>
+        /// <summary>Redrawn after every change.</summary>
         private void ShowVoiceSettings()
         {
-            bool voicesOn = VoiceLines.HearVoices;
-            _playerVoicesTick.enabled = voicesOn;
+            _otherVoicesTick.enabled = VoiceLines.HearOtherVoices;
             _explicitModeTick.enabled = VoiceLines.ExplicitMode;
-            _explicitModeCheckbox.SetActive(voicesOn);
-            _myVoiceLabel.SetActive(voicesOn);
-            _myVoiceRow.gameObject.SetActive(voicesOn);
-            _voiceVolumeLabel.gameObject.SetActive(voicesOn);
-            _voiceVolumeSlider.SetActive(voicesOn);
             ShowVoiceVolume();
 
             UiKit.Clear(_myVoiceRow);

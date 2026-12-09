@@ -9,6 +9,8 @@ namespace LemonadeWars.Unity
         /// <summary>The share of the band's width, at each end, where hovering scrolls the row.</summary>
         private const float BoardScrollEdgeFraction = 0.15f;
         private const float BoardScrollPxPerSecond = 700f;
+        /// <summary>How far past the band's bottom edge a stand's glow may show: its full reach below the card.</summary>
+        private const float BoardGlowBleedPx = DropGlowWidePx / 2f;
 
         private float _boardScroll;
 
@@ -59,8 +61,9 @@ namespace LemonadeWars.Unity
                 _boardMask.softness = softness;
             }
             // Until the row has moved nothing needs clipping on the left, so the clip edge is pushed
-            // out past the fade: the Victory Points outline stays crisp at rest.
-            var padding = new Vector4(_boardScroll > 0f ? 0f : -BoardFadePx, 0f, 0f, 0f);
+            // out past the fade: the Victory Points outline stays crisp at rest. The bottom edge is
+            // always pushed out: the stands sit on it, and only their glows reach below.
+            var padding = new Vector4(_boardScroll > 0f ? 0f : -BoardFadePx, -BoardGlowBleedPx, 0f, 0f);
             if (_boardMask.padding != padding)
             {
                 _boardMask.padding = padding;

@@ -103,11 +103,11 @@ namespace LemonadeWars.Unity
                 _remote.Hello(PlayerKey, _pendingName);
                 if (_pendingCreate)
                 {
-                    _remote.CreateRoom(_pendingName, VoiceLines.VoiceForTable);
+                    _remote.CreateRoom(_pendingName, VoiceLines.MyVoice);
                 }
                 else if (!_pendingListOnly)
                 {
-                    _remote.JoinRoom(_pendingCode, _pendingName, VoiceLines.VoiceForTable,
+                    _remote.JoinRoom(_pendingCode, _pendingName, VoiceLines.MyVoice,
                         string.IsNullOrEmpty(_pendingToken) ? null : _pendingToken);
                 }
             }
@@ -158,7 +158,7 @@ namespace LemonadeWars.Unity
             string token = PlayerPrefs.GetString(ResumeCodePref, "") == code
                 ? PlayerPrefs.GetString(ResumeTokenPref, "")
                 : "";
-            _remote.JoinRoom(code, _lobby.DisplayName, VoiceLines.VoiceForTable,
+            _remote.JoinRoom(code, _lobby.DisplayName, VoiceLines.MyVoice,
                 string.IsNullOrEmpty(token) ? null : token);
             _lobbyRevision = -1;
             _lobby.ShowLobby(_remote.Room, $"Joining {code}...", false);

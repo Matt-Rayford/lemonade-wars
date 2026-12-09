@@ -65,6 +65,7 @@ namespace LemonadeWars.Unity
             drag.DoubleClicked = () => OnSupplyDoubleClick?.Invoke(standTypeId);
             _supplyAnchors[standTypeId] = cell;
             _supplyArt[standTypeId] = texture;
+            _supplyGlows[standTypeId] = (card.GlowOuter, card.GlowInner);
         }
 
         private void BuildBraggingCell(int price, Texture2D texture)

@@ -70,25 +70,94 @@ namespace LemonadeWars.Unity
                 onCancel ?? (() => { }));
         }
 
-        /// <summary>Choose one of YOUR stands by clicking it on the real board (Word of Mouth, Doorbuster
-        /// Sale, Rebrand). A stand with several variants (Rebrand's new types) gets a follow-up page.</summary>
+        /// <summary>
+        /// The stands of yours a hand card is aimed at straight from the hand (Rebrand, Doorbuster
+        /// Sale). Null when the card is not played on a stand, or has one way to go: a click plays that.
+        /// </summary>
+        private ISet<int> OwnStandTargets(int cardInstanceId)
+        {
+            if (!TryGetHandMoves(cardInstanceId, out var moves) || moves.Count < 2)
+            {
+                return null;
+            }
+            var stands = new HashSet<int>();
+            foreach (var move in moves)
+            {
+                if (!(move is PlayLemonCard play) || !(play.TargetStandInstanceId is int standId) ||
+                    play.TargetEquippedInstanceId != null || play.TargetPlayerId != null)
+                {
+                    return null;
+                }
+                stands.Add(standId);
+            }
+            return stands;
+        }
+
+        private void ResolveOwnStandPlay(int cardInstanceId, int standInstanceId)
+        {
+            if (!TryGetHandMoves(cardInstanceId, out var moves))
+            {
+                return;
+            }
+            var atStand = moves
+                .Where(move => move is PlayLemonCard play && play.TargetStandInstanceId == standInstanceId)
+                .ToList();
+            if (atStand.Count == 0)
+            {
+                return;
+            }
+            var newTypeIds = atStand.Select(move => ((PlayLemonCard)move).NewStandTypeId).Distinct().ToList();
+            if (atStand.Count > 1 && newTypeIds.All(typeId => !string.IsNullOrEmpty(typeId)))
+            {
+                // Rebrand: what the stand becomes is picked off the supply row, same arrow.
+                _table.BeginSupplyAim(cardInstanceId, standInstanceId, newTypeIds);
+                return;
+            }
+            ChooseAmongHandCardPlays(cardInstanceId, atStand);
+        }
+
+        private void ResolveRebrandType(int cardInstanceId, int standInstanceId, string newStandTypeId)
+        {
+            if (!TryGetHandMoves(cardInstanceId, out var moves))
+            {
+                return;
+            }
+            var swaps = moves
+                .Where(move => move is PlayLemonCard play && play.TargetStandInstanceId == standInstanceId &&
+                               play.NewStandTypeId == newStandTypeId)
+                .ToList();
+            if (swaps.Count > 0)
+            {
+                // More than one only when the new stand holds fewer upgrades: which to discard is still a list.
+                ChooseAmongHandCardPlays(cardInstanceId, swaps);
+            }
+        }
+
+        private void ChooseAmongHandCardPlays(int cardInstanceId, List<GameAction> plays)
+        {
+            string defId = HandCardDefId(cardInstanceId) ?? "";
+            ChooseAmongPlaysAtStand(plays, _art.Lemon(defId), _db.Lemon(defId).Name);
+        }
+
+        /// <summary>Several plays left on one stand get a follow-up page.</summary>
+        private void ChooseAmongPlaysAtStand(List<GameAction> atStand, Texture2D art, string caption)
+        {
+            if (atStand.Count == 1)
+            {
+                Submit(atStand[0]);
+                return;
+            }
+            _prompt.Show(caption,
+                art != null ? new[] { art } : new Texture2D[0],
+                ToOptions(atStand), showCancel: true);
+        }
+
+        /// <summary>Choose one of YOUR stands by clicking it on the real board, for a card that is not
+        /// in the hand to aim from (Word of Mouth) or is being played out of a modal.</summary>
         private void BeginOwnStandPick(Texture2D art, string caption,
             Dictionary<int?, List<GameAction>> byStand, System.Action onCancel)
         {
-            void PickStand(int? standId)
-            {
-                var atStand = byStand[standId];
-                if (atStand.Count == 1)
-                {
-                    Submit(atStand[0]);
-                }
-                else
-                {
-                    _prompt.Show(caption,
-                        art != null ? new[] { art } : new Texture2D[0],
-                        ToOptions(atStand), showCancel: true);
-                }
-            }
+            void PickStand(int? standId) => ChooseAmongPlaysAtStand(byStand[standId], art, caption);
             if (byStand.Count == 1 && byStand.Values.First().Count == 1)
             {
                 // One stand, one way: a board pick would be a dead click.

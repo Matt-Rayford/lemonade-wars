@@ -78,6 +78,10 @@ namespace LemonadeWars.Unity
             _table.OnAttackPick = ResolveAttackOnPlayer;
             _table.MarketTargetsFor = MarketTargets;
             _table.OnMarketPick = ResolveMarketTake;
+            _table.OwnStandTargetsFor = OwnStandTargets;
+            _table.OnOwnStandPick = ResolveOwnStandPlay;
+            _table.OnSupplyAimPick = ResolveRebrandType;
+            _table.OnSupplyAimChanged = () => _renderedRevision = -1;
             _table.CanBuyMarket = i => CurrentGroups()?.MarketMoves.ContainsKey(i) == true;
             _table.CanDrawLemon = () => DrawMove() != null;
             _table.OnDrawCard = () =>

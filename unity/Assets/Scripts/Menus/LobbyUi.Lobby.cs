@@ -29,12 +29,12 @@ namespace LemonadeWars.Unity
                 new Vector2(0, LobbyTitleBottom), new Vector2(1, LobbyTitleTop));
 
             _hostControls = CreateButtonRow(_lobbyRoot, "HostControls", Vector2.zero, Vector2.one);
-            UiKit.CreateButton(_hostControls, "Start game", 20, () => OnStart?.Invoke());
+            UiKit.CreateButton(_hostControls, "Start game", UiKit.MenuButtonFontSize, () => OnStart?.Invoke());
 
             _everyoneControls = CreateButtonRow(_lobbyRoot, "EveryoneControls", Vector2.zero, Vector2.one);
-            UiKit.CreateButton(_everyoneControls, "Back", 20, () => OnLeave?.Invoke());
+            UiKit.CreateButton(_everyoneControls, "Back", UiKit.MenuButtonFontSize, () => OnLeave?.Invoke());
             var readyButton = UiKit.CreateButton(_everyoneControls,
-                "READY UP", 20, () => OnReadyToggle?.Invoke(!_myReady));
+                "READY UP", UiKit.MenuButtonFontSize, () => OnReadyToggle?.Invoke(!_myReady));
             _readyLabel = readyButton.GetComponentInChildren<TMP_Text>();
 
             _timerChoiceRow = CreateChoiceRow(_lobbyRoot, "ACTION TIMER", out _timerHeader);

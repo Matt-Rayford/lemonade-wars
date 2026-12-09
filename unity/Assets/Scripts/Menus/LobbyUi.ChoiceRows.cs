@@ -7,7 +7,7 @@ namespace LemonadeWars.Unity
     // the row. Everyone at the table sees the setting; only whoever may change it gets live buttons.
     public sealed partial class LobbyUi
     {
-        private const int ChoiceFontSize = 24;
+        private const int ChoiceFontSize = UiKit.MenuButtonFontSize;
         private const float ChoiceHeaderHeightPx = 40f;
         private static readonly Color ChoiceHeaderColor = new Color(0.8f, 0.8f, 0.8f);
         /// <summary>The plain menu button's resting colours.</summary>

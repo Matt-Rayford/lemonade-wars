@@ -39,8 +39,8 @@ namespace LemonadeWars.Unity
 
             var joinActions = CreateButtonRow(_joinRoot, "JoinActions",
                 new Vector2(0.34f, 0.30f), new Vector2(0.66f, 0.38f));
-            UiKit.CreateButton(joinActions, "Back", 20, () => ShowMenu(""));
-            UiKit.CreateButton(joinActions, "Join", 20, JoinTypedRoom);
+            UiKit.CreateButton(joinActions, "Back", UiKit.MenuButtonFontSize, () => ShowMenu(""));
+            UiKit.CreateButton(joinActions, "Join", UiKit.MenuButtonFontSize, JoinTypedRoom);
             _codeInput.onSubmit.AddListener(_ => JoinTypedRoom()); // Enter in the code box
             _joinRoot.gameObject.SetActive(false);
         }
@@ -66,8 +66,8 @@ namespace LemonadeWars.Unity
             float stackTopPx = 0f;
             var soloActions = CreateButtonRow(_soloRoot, "SoloActions", Vector2.zero, Vector2.one);
             StackOnBaseline(soloActions, MenuButtonHeightPx, ref stackTopPx);
-            UiKit.CreateButton(soloActions, "Back", 20, () => ShowMenu(""));
-            UiKit.CreateButton(soloActions, "Start game", 20, StartSoloOrPickFirstDibs);
+            UiKit.CreateButton(soloActions, "Back", UiKit.MenuButtonFontSize, () => ShowMenu(""));
+            UiKit.CreateButton(soloActions, "Start game", UiKit.MenuButtonFontSize, StartSoloOrPickFirstDibs);
             _soloDibsModeRow = CreateChoiceRow(_soloRoot, "FIRST DIBS", out var dibsHeader);
             StackChoiceRow(_soloDibsModeRow, dibsHeader, ref stackTopPx);
 

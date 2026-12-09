@@ -23,6 +23,12 @@ namespace LemonadeWars.Unity
             {
                 return;
             }
+            if (_table.SupplyAimActive)
+            {
+                // Rebrand's second click: the strip says what it is for, in place of the turn's other ways on.
+                _tableMessage.text = "Choose Stand to Rebrand To";
+                return;
+            }
             if (_sale != null)
             {
                 RenderSaleStrip();

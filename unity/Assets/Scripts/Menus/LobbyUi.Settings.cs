@@ -5,6 +5,13 @@ namespace LemonadeWars.Unity
 {
     public sealed partial class LobbyUi
     {
+        private const int SettingsLabelFontSize = 18;
+        private const int SettingsHeadingFontSize = 26;
+        /// <summary>Taller than its words, which sit on its floor: the air above sets the section apart.</summary>
+        private const float SettingsHeadingHeightPx = 46f;
+        private const float SettingsDividerHeightPx = 4f;
+        private static readonly Color SettingsLabelColor = new Color(0.8f, 0.8f, 0.8f);
+
         private void BuildSettings(RectTransform canvasRoot, string defaultName)
         {
             _settingsRoot = UiKit.CreatePanel(canvasRoot, "Settings", UiKit.TableColor);
@@ -12,13 +19,13 @@ namespace LemonadeWars.Unity
             CreateScreenTitle(_settingsRoot, "SETTINGS");
 
             var settingsColumn = CreateButtonColumn(_settingsRoot, "SettingsColumn",
-                new Vector2(0.34f, 0.16f), new Vector2(0.66f, 0.72f));
+                new Vector2(0.34f, 0.08f), new Vector2(0.66f, 0.72f));
 
             BuildUsernameRow(settingsColumn, defaultName);
-            BuildVolumeControl(settingsColumn);
+            BuildAudioSection(settingsColumn);
             BuildVoiceControls(settingsColumn);
 
-            UiKit.CreateButton(settingsColumn, "Back", 20, () => ShowMenu(""));
+            UiKit.CreateButton(settingsColumn, "Back", UiKit.MenuButtonFontSize, () => ShowMenu(""));
             _settingsRoot.gameObject.SetActive(false);
         }
 
@@ -43,19 +50,64 @@ namespace LemonadeWars.Unity
             nameRowLayout.childForceExpandHeight = false;
             nameRowLayout.childControlWidth = true;
             nameRowLayout.childControlHeight = true;
-            var nameLabel = UiKit.CreateText(nameRow.transform, "Username:", 18,
-                TextAnchor.MiddleLeft, new Color(0.8f, 0.8f, 0.8f), body: true);
+            var nameLabel = UiKit.CreateText(nameRow.transform, "Username:", SettingsLabelFontSize,
+                TextAnchor.MiddleLeft, SettingsLabelColor, body: true);
             nameLabel.gameObject.AddComponent<LayoutElement>().preferredWidth = 110;
             _displayNameInput = UiKit.CreateInput(nameRow.transform, "Display Name", defaultName);
             _displayNameInput.GetComponent<LayoutElement>().flexibleWidth = 1;
             _displayNameInput.onValueChanged.AddListener(_ => OnSaveSettings?.Invoke(DisplayName));
         }
 
+        /// <summary>Every level on this client: the game's sounds, and the players' voices over them.</summary>
+        private void BuildAudioSection(Transform settingsColumn)
+        {
+            AddSettingsHeading(settingsColumn, "Audio");
+            BuildVolumeControl(settingsColumn);
+            BuildVoiceVolumeControl(settingsColumn);
+            AddSettingsDivider(settingsColumn);
+        }
+
+        /// <summary>A section's name in the title's yellow.</summary>
+        private static void AddSettingsHeading(Transform settingsColumn, string words)
+        {
+            var heading = UiKit.CreateText(settingsColumn, words, SettingsHeadingFontSize,
+                TextAnchor.LowerLeft, UiKit.ButtonColor);
+            heading.gameObject.AddComponent<LayoutElement>().minHeight = SettingsHeadingHeightPx;
+        }
+
+        /// <summary>A yellow rule closing a section off from what follows, the same pixels thick wherever it lands.</summary>
+        private static void AddSettingsDivider(Transform settingsColumn)
+        {
+            var slotGo = new GameObject("Divider", typeof(RectTransform), typeof(LayoutElement),
+                typeof(PixelSnappedRule));
+            slotGo.transform.SetParent(settingsColumn, false);
+            var slotSize = slotGo.GetComponent<LayoutElement>();
+            slotSize.minHeight = slotSize.preferredHeight = SettingsDividerHeightPx;
+            slotSize.flexibleHeight = 0;
+
+            var line = UiKit.CreatePanel(slotGo.transform, "Line", UiKit.ButtonColor);
+            line.GetComponent<Image>().raycastTarget = false;
+            line.anchorMin = new Vector2(0f, 0f);
+            line.anchorMax = new Vector2(1f, 0f);
+            line.pivot = new Vector2(0.5f, 0f);
+            line.sizeDelta = new Vector2(0f, SettingsDividerHeightPx);
+
+            var rule = slotGo.GetComponent<PixelSnappedRule>();
+            rule.Line = line;
+            rule.Thickness = SettingsDividerHeightPx;
+        }
+
+        private static TMPro.TMP_Text AddSettingsLabel(Transform settingsColumn, string words)
+        {
+            var label = UiKit.CreateText(settingsColumn, words, SettingsLabelFontSize,
+                TextAnchor.MiddleLeft, SettingsLabelColor, body: true);
+            label.gameObject.AddComponent<LayoutElement>().minHeight = 24;
+            return label;
+        }
+
         private static void BuildVolumeControl(Transform settingsColumn)
         {
-            var volumeLabel = UiKit.CreateText(settingsColumn, "", 16,
-                TextAnchor.MiddleLeft, new Color(0.8f, 0.8f, 0.8f), body: true);
-            volumeLabel.gameObject.AddComponent<LayoutElement>().minHeight = 24;
+            var volumeLabel = AddSettingsLabel(settingsColumn, "");
             void ShowVolume() =>
                 volumeLabel.text = Sfx.Volume == 0
                     ? "Sound Effects — muted"

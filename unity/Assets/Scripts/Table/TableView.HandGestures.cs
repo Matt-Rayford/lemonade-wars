@@ -43,10 +43,8 @@ namespace LemonadeWars.Unity
             drag.Ended = position => EndHandCardDrag(cardId, isPlayable, position);
         }
 
-        /// <summary>Dragging a hand card off the fan only does something for cards that aim: at a player, or at the shelf.</summary>
-        private bool CanAimFromHand(int cardId) =>
-            (MarketTargetsFor?.Invoke(cardId)?.Count ?? 0) > 0 ||
-            (AttackTargetsFor?.Invoke(cardId)?.Count ?? 0) > 0;
+        /// <summary>Dragging a hand card off the fan only does something for cards that aim: at a player, the shelf or your own stands.</summary>
+        private bool CanAimFromHand(int cardId) => TryGetAim(cardId, out _, out _);
 
         private void BeginHandCardDrag(Vector2 position)
         {
@@ -136,19 +134,10 @@ namespace LemonadeWars.Unity
 
         private void ArmAimFromHandDrag(int cardId)
         {
-            var shelf = MarketTargetsFor?.Invoke(cardId);
-            if (shelf != null && shelf.Count > 0)
+            if (TryGetAim(cardId, out var target, out var validTargets))
             {
                 _handGestureBecameDrag = true;
-                BeginAttackTargeting(cardId, shelf, dragMode: true,
-                    AimTarget.MarketCards);
-                return;
-            }
-            var targets = AttackTargetsFor?.Invoke(cardId);
-            if (targets != null && targets.Count > 0)
-            {
-                _handGestureBecameDrag = true;
-                BeginAttackTargeting(cardId, targets, dragMode: true);
+                BeginAttackTargeting(cardId, validTargets, dragMode: true, target);
             }
         }
 

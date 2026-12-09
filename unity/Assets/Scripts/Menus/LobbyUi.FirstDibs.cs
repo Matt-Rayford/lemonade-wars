@@ -159,14 +159,14 @@ namespace LemonadeWars.Unity
             }
 
             UiKit.Clear(_dibsPickActions);
-            UiKit.CreateButton(_dibsPickActions, "Back", 20, () => _onDibsPickBack?.Invoke());
+            UiKit.CreateButton(_dibsPickActions, "Back", UiKit.MenuButtonFontSize, () => _onDibsPickBack?.Invoke());
             if (stillToPick > 0)
             {
-                UiKit.CreateButton(_dibsPickActions, $"PICK {stillToPick} MORE", 20, () => { }, clickSound: null);
+                UiKit.CreateButton(_dibsPickActions, $"PICK {stillToPick} MORE", UiKit.MenuButtonFontSize, () => { }, clickSound: null);
             }
             else
             {
-                UiKit.CreateButton(_dibsPickActions, "Accept", 20,
+                UiKit.CreateButton(_dibsPickActions, "Accept", UiKit.MenuButtonFontSize,
                     () => _onDibsAccepted?.Invoke(_dibsPicked.ToList()), highlighted: true);
             }
         }
