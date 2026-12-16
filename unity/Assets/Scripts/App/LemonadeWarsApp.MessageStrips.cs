@@ -112,7 +112,7 @@ namespace LemonadeWars.Unity
                 clickSound: clickSound, highlighted: true);
             // Wide enough for its whole label on one line.
             var text = button.GetComponentInChildren<TMPro.TMP_Text>();
-            text.enableWordWrapping = false;
+            text.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
             var layout = button.GetComponent<LayoutElement>();
             layout.minWidth = Mathf.Max(StripButtonMinWidthPx, text.preferredWidth + StripButtonPaddingPx);
             layout.minHeight = EndTurnButtonHeightPx;
