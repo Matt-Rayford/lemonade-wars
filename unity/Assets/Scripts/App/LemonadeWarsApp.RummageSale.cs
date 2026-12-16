@@ -264,7 +264,7 @@ namespace LemonadeWars.Unity
                     enough ? ConfirmAssetSale : () => { }, dark: !enough, highlighted: enough);
                 // Wide enough for its whole label on one line: a clipped label lost the amount still owed.
                 var sellText = sell.GetComponentInChildren<TMPro.TMP_Text>();
-                sellText.enableWordWrapping = false;
+                sellText.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
                 var sellLayout = sell.GetComponent<LayoutElement>();
                 sellLayout.minWidth = Mathf.Max(300f, sellText.preferredWidth + StripButtonPaddingPx);
                 sellLayout.minHeight = EndTurnButtonHeightPx;

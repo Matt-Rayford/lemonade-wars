@@ -10,6 +10,7 @@ namespace LemonadeWars.Unity
         /// <summary>Taller than its words, which sit on its floor: the air above sets the section apart.</summary>
         private const float SettingsHeadingHeightPx = 46f;
         private const float SettingsDividerHeightPx = 4f;
+        private const float SettingsRowLabelWidthPx = 110f;
         private static readonly Color SettingsLabelColor = new Color(0.8f, 0.8f, 0.8f);
 
         private void BuildSettings(RectTransform canvasRoot, string defaultName)
@@ -19,9 +20,10 @@ namespace LemonadeWars.Unity
             CreateScreenTitle(_settingsRoot, "SETTINGS");
 
             var settingsColumn = CreateButtonColumn(_settingsRoot, "SettingsColumn",
-                new Vector2(0.34f, 0.08f), new Vector2(0.66f, 0.72f));
+                new Vector2(0.34f, 0.03f), new Vector2(0.66f, 0.72f));
 
             BuildUsernameRow(settingsColumn, defaultName);
+            BuildVideoSection(settingsColumn);
             BuildAudioSection(settingsColumn);
             BuildVoiceControls(settingsColumn);
 
@@ -37,25 +39,33 @@ namespace LemonadeWars.Unity
 
         private void BuildUsernameRow(Transform settingsColumn, string defaultName)
         {
-            var nameRow = new GameObject("UsernameRow",
-                typeof(RectTransform), typeof(HorizontalLayoutGroup), typeof(LayoutElement));
-            nameRow.transform.SetParent(settingsColumn, false);
-            var nameRowSize = nameRow.GetComponent<LayoutElement>();
-            nameRowSize.preferredHeight = 44;
-            nameRowSize.flexibleHeight = 0; // force-expanding children would otherwise claim the column's slack
-            var nameRowLayout = nameRow.GetComponent<HorizontalLayoutGroup>();
-            nameRowLayout.spacing = 12;
-            nameRowLayout.childAlignment = TextAnchor.MiddleLeft;
-            nameRowLayout.childForceExpandWidth = false;
-            nameRowLayout.childForceExpandHeight = false;
-            nameRowLayout.childControlWidth = true;
-            nameRowLayout.childControlHeight = true;
-            var nameLabel = UiKit.CreateText(nameRow.transform, "Username:", SettingsLabelFontSize,
-                TextAnchor.MiddleLeft, SettingsLabelColor, body: true);
-            nameLabel.gameObject.AddComponent<LayoutElement>().preferredWidth = 110;
-            _displayNameInput = UiKit.CreateInput(nameRow.transform, "Display Name", defaultName);
+            var nameRow = CreateLabeledSettingsRow(settingsColumn, "UsernameRow", "Username:");
+            _displayNameInput = UiKit.CreateInput(nameRow, "Display Name", defaultName);
             _displayNameInput.GetComponent<LayoutElement>().flexibleWidth = 1;
             _displayNameInput.onValueChanged.AddListener(_ => OnSaveSettings?.Invoke(DisplayName));
+        }
+
+        /// <summary>A caption on the left, in a fixed width so the controls of every such row line up.</summary>
+        /// <returns>The row, for the caller to add its control to.</returns>
+        private static Transform CreateLabeledSettingsRow(Transform settingsColumn, string name, string caption)
+        {
+            var row = new GameObject(name,
+                typeof(RectTransform), typeof(HorizontalLayoutGroup), typeof(LayoutElement));
+            row.transform.SetParent(settingsColumn, false);
+            var rowSize = row.GetComponent<LayoutElement>();
+            rowSize.preferredHeight = 44;
+            rowSize.flexibleHeight = 0; // force-expanding children would otherwise claim the column's slack
+            var rowLayout = row.GetComponent<HorizontalLayoutGroup>();
+            rowLayout.spacing = 12;
+            rowLayout.childAlignment = TextAnchor.MiddleLeft;
+            rowLayout.childForceExpandWidth = false;
+            rowLayout.childForceExpandHeight = false;
+            rowLayout.childControlWidth = true;
+            rowLayout.childControlHeight = true;
+            var label = UiKit.CreateText(row.transform, caption, SettingsLabelFontSize,
+                TextAnchor.MiddleLeft, SettingsLabelColor, body: true);
+            label.gameObject.AddComponent<LayoutElement>().preferredWidth = SettingsRowLabelWidthPx;
+            return row.transform;
         }
 
         /// <summary>Every level on this client: the game's sounds, and the players' voices over them.</summary>

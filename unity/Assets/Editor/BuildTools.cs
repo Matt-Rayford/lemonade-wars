@@ -27,7 +27,7 @@ namespace LemonadeWars.UnityEditorTools
         private static void Build(BuildTarget target, string outputPath)
         {
             EnsureBootScene();
-            UseResizableWindowedPlayer();
+            UseFullscreenPlayer();
 
             var options = new BuildPlayerOptions
             {
@@ -52,9 +52,9 @@ namespace LemonadeWars.UnityEditorTools
             Debug.Log("TMP Essential Resources imported.");
         }
 
-        private static void UseResizableWindowedPlayer()
+        private static void UseFullscreenPlayer()
         {
-            PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
+            PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;
             PlayerSettings.defaultScreenWidth = 1280;
             PlayerSettings.defaultScreenHeight = 720;
             PlayerSettings.resizableWindow = true;
