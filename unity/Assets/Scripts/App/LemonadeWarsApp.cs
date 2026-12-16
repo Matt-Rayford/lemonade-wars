@@ -87,6 +87,7 @@ namespace LemonadeWars.Unity
 
         private void Start()
         {
+            VideoSettings.ApplySavedMode();
             _db = CardDatabase.Load(Path.Combine(Application.streamingAssetsPath, "game-data"));
             _art = new CardArt(Application.streamingAssetsPath);
             BuildHud();

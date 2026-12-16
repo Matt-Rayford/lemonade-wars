@@ -126,7 +126,7 @@ namespace LemonadeWars.Unity
             var nameText = UiKit.CreateText(nameBar, claimant.Name.ToUpperInvariant(), 13,
                 TextAnchor.MiddleCenter, UiKit.ButtonTextColor, body: true);
             nameText.raycastTarget = false;
-            nameText.enableWordWrapping = false;
+            nameText.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
             nameText.overflowMode = TMPro.TextOverflowModes.Ellipsis;
             UiKit.Anchor((RectTransform)nameText.transform, Vector2.zero, Vector2.one,
                 new Vector2(4f, 0f), new Vector2(-4f, 0f));
