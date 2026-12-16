@@ -14,6 +14,8 @@ namespace LemonadeWars.Unity
         public static readonly Color PanelColor = new Color(0.10f, 0.12f, 0.16f, 0.92f);
         public static readonly Color ButtonColor = new Color(0.98f, 0.83f, 0.10f);
         public static readonly Color ButtonTextColor = new Color(0.12f, 0.10f, 0.05f);
+        /// <summary>One size for the words on every menu button, so no screen's buttons read as lesser than another's.</summary>
+        public const int MenuButtonFontSize = 24;
 
         public static Canvas CreateCanvas()
         {

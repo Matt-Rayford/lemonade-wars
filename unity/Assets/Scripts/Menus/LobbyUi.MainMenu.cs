@@ -23,7 +23,7 @@ namespace LemonadeWars.Unity
             // Main-menu buttons get more presence than the standard 34px rows.
             Button MenuButton(string label, UnityEngine.Events.UnityAction onClick)
             {
-                var menuButton = UiKit.CreateButton(column, label, 26, onClick);
+                var menuButton = UiKit.CreateButton(column, label, UiKit.MenuButtonFontSize, onClick);
                 menuButton.GetComponent<LayoutElement>().minHeight = 64;
                 return menuButton;
             }

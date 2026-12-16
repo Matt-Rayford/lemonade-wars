@@ -6,8 +6,9 @@ using UnityEngine.UI;
 namespace LemonadeWars.Unity
 {
     // Aiming a hand card: armed by clicking the card or dragging it out of the hand
-    // band, it glows the hovered target (a player bar, a rival's equipped card, or a
-    // shelf card for Connections) and trails an arrow from the card to the cursor.
+    // band, it glows the hovered target (a player bar, a rival's equipped card, a shelf
+    // card for Connections, or one of your own stands) and trails an arrow from the card
+    // to the cursor.
     public sealed partial class TableView
     {
         public System.Action<int, int> OnAttackPick;         // hand id, victim player id
@@ -21,12 +22,6 @@ namespace LemonadeWars.Unity
         private static readonly Color MarketGlowColor = new Color(0.36f, 0.72f, 1f, 0.95f);
         private static readonly Color MarketArrowColor = new Color(0.30f, 0.68f, 1f);
 
-        private enum AimTarget
-        {
-            PlayerBars,
-            MarketCards,
-        }
-
         private AimTarget _aimTarget = AimTarget.PlayerBars;
         /// <summary>Set by the app: true while the current aim is a window reaction.</summary>
         public System.Func<bool> AimIsReaction;
@@ -36,7 +31,7 @@ namespace LemonadeWars.Unity
         private RectTransform _attackArrowHost;
         private ISet<int> _attackValid;
         private int _attackCardId = -1;
-        /// <summary>Hovered player id, or market index when aiming at the shelf; -1 = none.</summary>
+        /// <summary>Hovered player id, market index, own stand id or stand type index, by what is aimed at; -1 = none.</summary>
         private int _attackHover = -1;
         private bool _attackDragMode;    // true: release fires; false: second click fires
         private bool _attackDragAborted; // Esc mid-drag: stay disarmed until release
@@ -91,15 +86,15 @@ namespace LemonadeWars.Unity
                 : null;
             _aimTarget = target;
             InvalidateAttackArrow();
-            bool reaction = AimIsReaction?.Invoke() == true;
-            _aimGlowColor = target == AimTarget.MarketCards ? MarketGlowColor
-                : reaction ? ReactionGlowColor : AttackGlowColor;
-            _aimArrowColor = target == AimTarget.MarketCards ? MarketArrowColor
-                : reaction ? ReactionArrowColor : AttackArrowColor;
+            ChooseAimColors(target);
             _preview.SetDragging(true); // no magnify pop-ups while aiming
 
             HoldArmedCardRaised();
             ShowAttackLayerOnTop();
+            if (target == AimTarget.OwnStands)
+            {
+                ShowOwnBoardForAim();
+            }
         }
 
         /// <summary>The layer eats the hover events that would otherwise drop the armed card back into the fan.</summary>
@@ -143,10 +138,7 @@ namespace LemonadeWars.Unity
             }
             // A closed window takes the card's moves with it even when the card stays in hand.
             bool inHand = IsArmedCardInHand(view);
-            var valid = !inHand ? null
-                : _aimTarget == AimTarget.MarketCards
-                    ? MarketTargetsFor?.Invoke(_attackCardId)
-                    : AttackTargetsFor?.Invoke(_attackCardId);
+            var valid = inHand ? AimTargetsOf(_aimTarget, _attackCardId) : null;
             var equipValid = inHand && _aimTarget == AimTarget.PlayerBars
                 ? EquipTargetsFor?.Invoke(_attackCardId)
                 : null;
@@ -207,9 +199,14 @@ namespace LemonadeWars.Unity
             }
         }
 
-        /// <summary>Lights exactly the hovered target (bar, equipped strip or market cell) in the aim's colour.</summary>
+        /// <summary>Lights exactly the hovered target (bar, equipped strip, market cell or own stand).</summary>
         private void ApplyAimGlows()
         {
+            if (IsStandAim(_aimTarget))
+            {
+                ApplyStandAimGlows();
+                return;
+            }
             if (_aimTarget == AimTarget.MarketCards)
             {
                 // Each cell's own buy-glows, tinted to the aiming colour.
@@ -254,15 +251,7 @@ namespace LemonadeWars.Unity
 
             // Equipped strips are precise targets and outrank the broad bar; the regions never overlap.
             int equipHover = AimedEquipStripUnder(screenPosition);
-            int hover = -1;
-            if (_aimTarget == AimTarget.MarketCards)
-            {
-                hover = AimedMarketCellUnder(screenPosition);
-            }
-            else if (equipHover < 0)
-            {
-                hover = ValidPlayerRowUnder(screenPosition, _attackValid);
-            }
+            int hover = AimedTargetUnder(screenPosition, isOverEquipStrip: equipHover >= 0);
             if (hover != _attackHover || equipHover != _equipHover)
             {
                 _attackHover = hover;
@@ -323,19 +312,14 @@ namespace LemonadeWars.Unity
             return -1;
         }
 
-        /// <summary>From the armed card's top edge to the cursor.</summary>
+        /// <summary>From the armed card's top edge to the cursor; Rebrand's second leg points from the stand being swapped.</summary>
         private void RedrawAttackArrowIfMoved(Vector2 screenPosition)
         {
             var from = _attackArrowFrom;
-            foreach (var entry in _handFrames)
+            var origin = _aimTarget == AimTarget.SupplyStands ? SwappedStandTopWorld() : ArmedCardTopWorld();
+            if (origin is Vector3 world)
             {
-                if (entry.Id == _attackCardId && entry.Frame != null)
-                {
-                    var world = entry.Frame.TransformPoint(
-                        new Vector3(0, entry.Frame.rect.yMax, 0));
-                    from = _attackRoot.InverseTransformPoint(world);
-                    break;
-                }
+                from = _attackRoot.InverseTransformPoint(world);
             }
             RectTransformUtility.ScreenPointToLocalPointInRectangle(
                 _attackRoot, screenPosition, null, out var to);
@@ -349,6 +333,18 @@ namespace LemonadeWars.Unity
             _attackArrowTo = to;
             UiKit.Clear(_attackArrowHost);
             UiKit.DrawArrow(_attackArrowHost, from, to, _aimArrowColor);
+        }
+
+        private Vector3? ArmedCardTopWorld()
+        {
+            foreach (var entry in _handFrames)
+            {
+                if (entry.Id == _attackCardId && entry.Frame != null)
+                {
+                    return entry.Frame.TransformPoint(new Vector3(0, entry.Frame.rect.yMax, 0));
+                }
+            }
+            return null;
         }
 
         /// <summary>Fires on the hovered target, or just disarms when aimed at nothing.</summary>
@@ -372,14 +368,7 @@ namespace LemonadeWars.Unity
             {
                 return;
             }
-            if (kind == AimTarget.MarketCards)
-            {
-                OnMarketPick?.Invoke(cardId, target);
-            }
-            else
-            {
-                OnAttackPick?.Invoke(cardId, target);
-            }
+            ReportAimPick(kind, cardId, target);
         }
 
         private void EndAttackTargeting()
@@ -397,10 +386,15 @@ namespace LemonadeWars.Unity
             _attackEquipValid = null;
             _attackFrame = null;
             _attackDragRelayLost = false;
+            bool wasSupplyAim = _aimTarget == AimTarget.SupplyStands;
             _aimTarget = AimTarget.PlayerBars;
             UiKit.Clear(_attackArrowHost);
             _attackRoot.gameObject.SetActive(false);
             _preview.SetDragging(false);
+            if (wasSupplyAim)
+            {
+                OnSupplyAimChanged?.Invoke();
+            }
         }
 
         private void LowerArmedCard()
@@ -434,6 +428,10 @@ namespace LemonadeWars.Unity
             foreach (var (_, _, glow) in _equipCells)
             {
                 glow?.SetActive(false);
+            }
+            if (IsStandAim(_aimTarget))
+            {
+                SwitchOffStandAimGlows();
             }
         }
 

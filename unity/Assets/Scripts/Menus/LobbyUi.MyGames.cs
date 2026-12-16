@@ -17,8 +17,8 @@ namespace LemonadeWars.Unity
 
             var gamesActions = CreateButtonRow(_gamesRoot, "GamesActions",
                 new Vector2(0.34f, 0.05f), new Vector2(0.66f, 0.13f));
-            UiKit.CreateButton(gamesActions, "Back", 20, () => OnGamesBack?.Invoke());
-            UiKit.CreateButton(gamesActions, "Refresh", 20, () => OnGamesRefresh?.Invoke());
+            UiKit.CreateButton(gamesActions, "Back", UiKit.MenuButtonFontSize, () => OnGamesBack?.Invoke());
+            UiKit.CreateButton(gamesActions, "Refresh", UiKit.MenuButtonFontSize, () => OnGamesRefresh?.Invoke());
             _gamesRoot.gameObject.SetActive(false);
         }
 

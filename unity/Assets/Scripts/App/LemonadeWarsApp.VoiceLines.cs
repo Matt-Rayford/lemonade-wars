@@ -11,20 +11,22 @@ namespace LemonadeWars.Unity
 
         /// <summary>The card is slapped down the moment it is played, so its line is said then too, queue or no queue.</summary>
         private void SpeakPlayedCard(LemonCardPlayed played) =>
-            VoiceLines.Speak(_session.VoiceOf(played.PlayerId), played.DefId);
+            VoiceLines.Speak(_session.VoiceOf(played.PlayerId), played.DefId,
+                isOwnVoice: played.PlayerId == View.ViewerId);
 
         /// <summary>
         /// Queued: a title often changes hands under a roll or a turn banner, and its line belongs
         /// with the card's own arrival. <paramref name="soundIfUnsaid"/> plays when no line does
-        /// (no voice, voices off, or another line still in the air): the Baby's wail, which a
-        /// holder with a line of their own says in words instead.
+        /// (no voice, a rival's line with other players' voices switched off, or another line still
+        /// in the air): the Baby's wail, which a holder with a line of their own says in words instead.
         /// </summary>
         private void SpeakWhenTitleArrives(int newHolderId, string line, string soundIfUnsaid = null)
         {
             string voice = _session.VoiceOf(newHolderId);
+            bool isOwnVoice = newHolderId == View.ViewerId;
             QueueOnTable(() =>
             {
-                if (!VoiceLines.Speak(voice, line) && soundIfUnsaid != null)
+                if (!VoiceLines.Speak(voice, line, isOwnVoice) && soundIfUnsaid != null)
                 {
                     Sfx.Play(soundIfUnsaid);
                 }
@@ -39,12 +41,12 @@ namespace LemonadeWars.Unity
         {
             if (_remote == null)
             {
-                VoiceLines.Preload(VoiceLines.VoiceForTable);
+                VoiceLines.Preload(VoiceLines.MyVoice, isOwnVoice: true);
                 return;
             }
             foreach (var seat in _remote.Room.Seats)
             {
-                VoiceLines.Preload(_remote.VoiceOf(seat.Seat));
+                VoiceLines.Preload(_remote.VoiceOf(seat.Seat), isOwnVoice: seat.Seat == _remote.Seat);
             }
         }
     }

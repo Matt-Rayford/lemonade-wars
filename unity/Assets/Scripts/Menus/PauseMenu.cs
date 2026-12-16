@@ -51,7 +51,7 @@ namespace LemonadeWars.Unity
             Button AddButton(string label, UnityEngine.Events.UnityAction onClick,
                 string clickSound = Sfx.ButtonClick)
             {
-                var button = UiKit.CreateButton(column.transform, label, 22, onClick,
+                var button = UiKit.CreateButton(column.transform, label, UiKit.MenuButtonFontSize, onClick,
                     clickSound: clickSound);
                 button.gameObject.AddComponent<LayoutElement>().minHeight = 56;
                 return button;

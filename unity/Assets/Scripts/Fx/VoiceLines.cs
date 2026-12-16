@@ -7,15 +7,16 @@ namespace LemonadeWars.Unity
     /// <summary>
     /// The voices players' cards speak in, loaded from Resources/voices/&lt;voice&gt; (synced from
     /// game-assets/audio by tools/sync_unity.sh), and this player's settings for them: whether
-    /// voices are on at all, which voice their own cards use, how loud voices are here, and
-    /// whether explicit lines may play.
+    /// they hear the other players' voices, which voice their own cards use, how loud voices are
+    /// here, and whether explicit lines may play.
     /// </summary>
     public static class VoiceLines
     {
         /// <summary>The voice setting for a player who speaks with none.</summary>
         public const string NoVoice = "";
 
-        private const string HearVoicesPref = "lw_voices_on";
+        // The key predates the split into "others' voices" and "your voice": it was the master switch.
+        private const string HearOtherVoicesPref = "lw_voices_on";
         private const string MyVoicePref = "lw_voice";
         private const string ExplicitPref = "lw_voice_explicit";
         private const string VolumePref = "lw_voice_volume";
@@ -52,22 +53,19 @@ namespace LemonadeWars.Unity
         }
 
         /// <summary>
-        /// The master switch, off until the player turns it on: whether they hear anyone's lines,
-        /// and whether their own voice goes out to the table at all.
+        /// Whether this player hears the other players' lines; on until they turn it off. Their own
+        /// voice is not its business: that is silenced by choosing <see cref="NoVoice"/>.
         /// </summary>
-        public static bool HearVoices
+        public static bool HearOtherVoices
         {
-            get => PlayerPrefs.GetInt(HearVoicesPref, 0) != 0;
-            set => SaveFlag(HearVoicesPref, value);
+            get => PlayerPrefs.GetInt(HearOtherVoicesPref, 1) != 0;
+            set => SaveFlag(HearOtherVoicesPref, value);
         }
 
-        /// <summary>What the table is told this player sounds like: their chosen voice, or none while they have voices off.</summary>
-        public static string VoiceForTable => HearVoices ? MyVoice : NoVoice;
-
         /// <summary>
-        /// The voice this player has chosen for their cards; <see cref="NoVoice"/> until they pick
-        /// one. A saved voice this build no longer ships counts as none. Kept while voices are
-        /// switched off, so switching them back on restores it.
+        /// The voice this player has chosen for their cards, which is also what the table is told
+        /// they sound like; <see cref="NoVoice"/> until they pick one. A saved voice this build no
+        /// longer ships counts as none.
         /// </summary>
         public static string MyVoice
         {
@@ -116,15 +114,16 @@ namespace LemonadeWars.Unity
             string.IsNullOrEmpty(voice) ? "None" : char.ToUpperInvariant(voice[0]) + voice.Substring(1);
 
         /// <summary>
-        /// Says the voice's line for a card, if this listener hears voices and the voice has one,
-        /// and no line is still being said or ended in the last few seconds: this one then goes
-        /// unsaid, not said late.
+        /// Says the voice's line for a card, if this listener hears that speaker and the voice has
+        /// one, and no line is still being said or ended in the last few seconds: this one then
+        /// goes unsaid, not said late.
         /// </summary>
+        /// <param name="isOwnVoice">The speaker is this player, who always hears the voice they chose.</param>
         /// <returns>Whether a line was said, for sounds a spoken line stands in for.</returns>
-        public static bool Speak(string voice, string cardId)
+        public static bool Speak(string voice, string cardId, bool isOwnVoice)
         {
             bool isTooSoon = Time.unscaledTime < _quietUntil;
-            if (!HearVoices || isTooSoon || !(BankOf(voice) is VoiceLineBank bank))
+            if (!IsHeard(isOwnVoice) || isTooSoon || !(BankOf(voice) is VoiceLineBank bank))
             {
                 return false;
             }
@@ -164,13 +163,15 @@ namespace LemonadeWars.Unity
         }
 
         /// <summary>Loads a voice's clips ahead of its first line, which would otherwise hitch as it is said.</summary>
-        public static void Preload(string voice)
+        public static void Preload(string voice, bool isOwnVoice)
         {
-            if (HearVoices)
+            if (IsHeard(isOwnVoice))
             {
                 BankOf(voice);
             }
         }
+
+        private static bool IsHeard(bool isOwnVoice) => isOwnVoice || HearOtherVoices;
 
         /// <summary>Null for no voice, and for one this build does not ship (a newer client's, say).</summary>
         private static VoiceLineBank BankOf(string voice)

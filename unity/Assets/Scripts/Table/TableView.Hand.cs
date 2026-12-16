@@ -245,20 +245,14 @@ namespace LemonadeWars.Unity
 
         /// <summary>
         /// Plays a hand card as a click does: Connections aims at the shelf, attacks aim at
-        /// players, everything else opens the card's menu. Modal options hand off to this too.
+        /// players, Rebrand and Doorbuster Sale aim at your own stands, everything else opens
+        /// the card's menu. Modal options hand off to this too.
         /// </summary>
         public void ActivateHandCard(int cardInstanceId)
         {
-            var shelf = MarketTargetsFor?.Invoke(cardInstanceId);
-            if (shelf != null && shelf.Count > 0)
+            if (TryGetAim(cardInstanceId, out var target, out var validTargets))
             {
-                BeginAttackTargeting(cardInstanceId, shelf, dragMode: false, AimTarget.MarketCards);
-                return;
-            }
-            var targets = AttackTargetsFor?.Invoke(cardInstanceId);
-            if (targets != null && targets.Count > 0)
-            {
-                BeginAttackTargeting(cardInstanceId, targets, dragMode: false);
+                BeginAttackTargeting(cardInstanceId, validTargets, dragMode: false, target);
             }
             else
             {

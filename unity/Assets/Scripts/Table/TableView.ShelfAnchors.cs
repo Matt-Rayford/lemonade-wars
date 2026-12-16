@@ -30,6 +30,7 @@ namespace LemonadeWars.Unity
         {
             _marketSlotAnchors.Clear();
             _supplyAnchors.Clear();
+            _supplyGlows.Clear();
             _braggingAnchor = null;
             _lemonPileAnchor = null;
             BraggingArt = null;

@@ -71,7 +71,7 @@ public sealed partial class Room
         if (Started)
         {
             // A rejoining player needs a fresh view and move list.
-            _ = BroadcastGameAsync(Array.Empty<GameEvent>());
+            RunDetached(BroadcastGameAsync(), "rejoin broadcast");
         }
         return seat;
     }
@@ -304,7 +304,7 @@ public sealed partial class Room
         }
 
         BroadcastRoom(SeatsSnapshot());
-        _ = BroadcastThenPumpAsync(new List<GameEvent>());
+        RunDetached(BroadcastThenPumpAsync(), "opening broadcast");
         return "";
     }
 

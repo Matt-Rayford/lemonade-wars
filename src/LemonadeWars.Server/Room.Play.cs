@@ -26,7 +26,7 @@ public sealed partial class Room
     private int BotDelayMs => _botDelayOverrideMs >= 0 ? _botDelayOverrideMs : _botDelayMs;
 
     /// <summary>For rehydrated rooms, where a bot may have been mid-turn when the server died.</summary>
-    public void PumpBots() => _ = EnsureBotPumpAsync();
+    public void PumpBots() => RunDetached(EnsureBotPumpAsync(), "bot pump");
 
     public async Task HandleActionAsync(int seatIndex, JObject actionJson)
     {
@@ -43,7 +43,7 @@ public sealed partial class Room
         // Whatever the client claimed, a seat can only act as itself.
         action.PlayerId = seatIndex;
 
-        var events = new List<GameEvent>();
+        QueuedBroadcast broadcast;
         lock (_sync)
         {
             if (_game == null)
@@ -53,8 +53,9 @@ public sealed partial class Room
             }
             try
             {
-                events.AddRange(_game.Apply(action));
+                var events = _game.Apply(action);
                 PersistAction(action);
+                broadcast = QueueGameBroadcast(events, actorSeat: seatIndex);
             }
             catch (InvalidActionException e)
             {
@@ -63,13 +64,24 @@ public sealed partial class Room
             }
         }
 
-        await BroadcastThenPumpAsync(events, actorSeat: seatIndex);
+        // Neither is awaited: this is the player's own receive loop, and their next message
+        // (a pass, a settled table) must not wait on other sockets or on a die being shown.
+        RunDetached(FinishBroadcastAsync(broadcast), "broadcast");
+        RunDetached(EnsureBotPumpAsync(), "bot pump");
     }
 
-    private async Task BroadcastThenPumpAsync(List<GameEvent> events, int actorSeat = NoActor)
+    private async Task BroadcastThenPumpAsync()
     {
-        await BroadcastGameAsync(events, actorSeat);
+        await BroadcastGameAsync();
         await EnsureBotPumpAsync();
+    }
+
+    /// <summary>Work nobody awaits still gets its failure written down, not lost with the task.</summary>
+    private void RunDetached(Task work, string what)
+    {
+        _ = work.ContinueWith(
+            failed => Console.Error.WriteLine($"[room {Code}] {what} failed: {failed.Exception}"),
+            CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
     }
 
     /// <summary>
@@ -93,12 +105,11 @@ public sealed partial class Room
                     await Task.Delay(theatreLeft);
                 }
 
-                var events = TakeNextBotAction();
-                if (events == null)
+                if (!(TakeNextBotAction() is QueuedBroadcast broadcast))
                 {
                     return;
                 }
-                await BroadcastGameAsync(events);
+                await FinishBroadcastAsync(broadcast);
                 int delayMs = BotDelayMs;
                 if (delayMs > 0)
                 {
@@ -137,7 +148,7 @@ public sealed partial class Room
     }
 
     /// <summary>Null when no bot should act now: the game is over, or a human is being awaited.</summary>
-    private List<GameEvent>? TakeNextBotAction()
+    private QueuedBroadcast? TakeNextBotAction()
     {
         lock (_sync)
         {
@@ -157,41 +168,60 @@ public sealed partial class Room
                 return null;
             }
             var action = _bots[actor].Choose(_game, actor);
-            var events = new List<GameEvent>(_game.Apply(action));
+            var events = _game.Apply(action);
             PersistAction(action);
-            return events;
+            return QueueGameBroadcast(events);
         }
     }
 
-    /// <summary><paramref name="actorSeat"/> is the human whose action this broadcast reports, if any: their action timer starts over.</summary>
-    private async Task BroadcastGameAsync(IReadOnlyList<GameEvent> events, int actorSeat = NoActor)
+    /// <summary>The table as it stands, to every seat, with nothing new having happened: a start, or a player back at their seat.</summary>
+    private async Task BroadcastGameAsync()
     {
-        List<(Seat Seat, UpdateMessage Message)> outbox;
-        List<(string PlayerId, string Code)> alerts;
+        QueuedBroadcast broadcast;
         lock (_sync)
         {
             if (_game == null)
             {
                 return;
             }
-            HoldBotsForRollTheatre(events);
-            var acting = _game.ActingPlayers();
-            alerts = CollectTurnAlerts(acting);
-            outbox = BuildSeatUpdates(_game, events, acting);
-            SyncActionClocks(acting, actorSeat, events, outbox);
+            broadcast = QueueGameBroadcast(Array.Empty<GameEvent>());
         }
+        await FinishBroadcastAsync(broadcast);
+    }
+
+    /// <summary>
+    /// Run with _sync held, in the same hold as the Apply that raised <paramref name="events"/>.
+    /// Each seat's update is then the state its own events lead to, and updates are queued to
+    /// every socket in the order the game produced them: taken in a later hold, the snapshot
+    /// could already show somebody else's action, and two broadcasts could swap places.
+    /// </summary>
+    /// <param name="actorSeat">The human whose action this broadcast reports, if any: their action timer starts over.</param>
+    private QueuedBroadcast QueueGameBroadcast(IReadOnlyList<GameEvent> events, int actorSeat = NoActor)
+    {
+        HoldBotsForRollTheatre(events);
+        var acting = _game!.ActingPlayers();
+        var alerts = CollectTurnAlerts(acting);
+        var outbox = BuildSeatUpdates(_game, events, acting);
+        SyncActionClocks(acting, actorSeat, events, outbox);
+        var delivery = Task.WhenAll(outbox.Select(entry => entry.Seat.SendAsync(entry.Message)));
+        return new QueuedBroadcast(delivery, alerts);
+    }
+
+    /// <summary>The part of a broadcast that needs no lock: nudging away players, and starting the clocks it armed.</summary>
+    private async Task FinishBroadcastAsync(QueuedBroadcast broadcast)
+    {
         if (_turnNotifier != null)
         {
-            foreach (var (playerId, code) in alerts)
+            foreach (var (playerId, code) in broadcast.Alerts)
             {
                 _turnNotifier(playerId, code);
             }
         }
-        await Task.WhenAll(outbox.Select(o => o.Seat.SendAsync(o.Message)));
-        _ = EnsureClockLoopAsync();
+        await broadcast.Delivery;
+        RunDetached(EnsureClockLoopAsync(), "clock loop");
     }
 
-    // ---- BroadcastGameAsync steps, all run with _sync held
+    // ---- QueueGameBroadcast steps, all run with _sync held
 
     private void HoldBotsForRollTheatre(IReadOnlyList<GameEvent> events)
     {
