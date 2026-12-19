@@ -61,7 +61,7 @@ namespace LemonadeWars.Protocol
     /// <summary>The Action Pause a game may be set to, shared so the lobby offers exactly what the server accepts.</summary>
     public static class ActionPauseLimits
     {
-        public const int MinMs = 1000;
+        public const int MinMs = 500;
         public const int MaxMs = 3000;
         public const int StepMs = 500;
         /// <summary>What a new game opens at.</summary>

@@ -49,7 +49,9 @@ namespace LemonadeWars.Unity
             var column = new GameObject("PauseColumn", typeof(RectTransform), typeof(VerticalLayoutGroup),
                 typeof(Image));
             column.transform.SetParent(_root, false);
-            column.GetComponent<Image>().color = new Color(0, 0, 0, 0.01f); // swallow the resume click
+            column.GetComponent<Image>().color = new Color(0, 0, 0, 0.01f);
+
+            UiKit.AddClick(column, () => { });
             UiKit.Anchor((RectTransform)column.transform, new Vector2(0.38f, 0.19f), new Vector2(0.62f, 0.64f));
             var layout = column.GetComponent<VerticalLayoutGroup>();
             layout.spacing = 12;

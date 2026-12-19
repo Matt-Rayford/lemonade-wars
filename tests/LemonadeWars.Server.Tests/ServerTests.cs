@@ -222,7 +222,12 @@ public class ServerTests : IClassFixture<WebApplicationFactory<Program>>
 
         await host.SendAsync(new { type = "set_action_pause", pauseMs = 3500 });
         var refusedLength = await host.NextOfTypeAsync("error");
-        Assert.Contains("1 to 3 seconds", (string)refusedLength["message"]!);
+        Assert.Contains("0.5 to 3 seconds", (string)refusedLength["message"]!);
+
+        await host.SendAsync(new { type = "set_action_pause", pauseMs = 500 });
+        var shortest = await guest.NextAsync(m =>
+            (string?)m["type"] == "room" && (int)m["actionPauseMs"]! == 500);
+        Assert.Equal(500, (int)shortest["actionPauseMs"]!);
 
         await guest.SendAsync(new { type = "set_action_pause", pauseMs = 1500 });
         var refusedGuest = await guest.NextOfTypeAsync("error");

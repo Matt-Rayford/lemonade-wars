@@ -26,7 +26,7 @@ public sealed partial class Room
             }
             if (!ActionPauseLimits.IsOffered(pauseMs))
             {
-                return "The action pause must be 1 to 3 seconds, in half seconds.";
+                return "The action pause must be 0.5 to 3 seconds, in half seconds.";
             }
             ActionPauseMs = pauseMs;
             // A host who picked the wrong pace may change it mid-game; a restart must not put it back.
