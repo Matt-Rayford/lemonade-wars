@@ -6,6 +6,9 @@ namespace LemonadeWars.Unity
     public sealed partial class LobbyUi
     {
         private const float ReadyDotInsetPx = 26f;
+        private const float SeatRowHeightPx = 48f;
+        private const float SeatListSpacingPx = 8f;
+        private const float FullTableSeatListHeightPx = MaxSeats * SeatRowHeightPx + (MaxSeats - 1) * SeatListSpacingPx;
         private static readonly Color RemoveButtonIdle = new Color(0.72f, 0.24f, 0.20f, 0.95f);
         private static readonly Color PlainRowColor = new Color(0, 0, 0, 0.30f);
         private const float SeatLabelInsetPx = 16f;
@@ -47,7 +50,7 @@ namespace LemonadeWars.Unity
             go.transform.SetParent(parent, false);
             UiKit.Anchor((RectTransform)go.transform, min, max);
             var layout = go.GetComponent<VerticalLayoutGroup>();
-            layout.spacing = 8;
+            layout.spacing = SeatListSpacingPx;
             layout.childAlignment = TextAnchor.UpperCenter;
             layout.childForceExpandHeight = false;
             layout.childControlHeight = true;
@@ -75,7 +78,7 @@ namespace LemonadeWars.Unity
             background.color = seat is int playerSeat
                 ? PlayerPalette.BarColorOf(playerSeat)
                 : PlainRowColor;
-            row.GetComponent<LayoutElement>().minHeight = 48;
+            row.GetComponent<LayoutElement>().minHeight = SeatRowHeightPx;
             if (isYou)
             {
                 AddYourSeatRim(row);
@@ -167,7 +170,7 @@ namespace LemonadeWars.Unity
             chipImage.color = chipIdle;
             var levelText = UiKit.CreateText(chipGo.transform,
                 botLevel.ToUpperInvariant(), 15, TextAnchor.MiddleCenter,
-                botLevel == "wambulance" ? new Color(0.55f, 0.78f, 1f)
+                botLevel == "wambulance" ? new Color(1f, 0.27f, 0.27f)
                 : botLevel == "hard" ? new Color(1f, 0.62f, 0.45f)
                 : botLevel == "easy" ? new Color(0.62f, 0.90f, 0.62f)
                 : new Color(0.85f, 0.88f, 0.92f), body: true);

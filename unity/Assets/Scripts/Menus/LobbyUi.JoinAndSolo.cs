@@ -2,6 +2,7 @@ using System.Linq;
 using LemonadeWars.Engine.Core;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace LemonadeWars.Unity
 {
@@ -68,12 +69,22 @@ namespace LemonadeWars.Unity
             StackOnBaseline(soloActions, MenuButtonHeightPx, ref stackTopPx);
             UiKit.CreateButton(soloActions, "Back", UiKit.MenuButtonFontSize, () => ShowMenu(""));
             UiKit.CreateButton(soloActions, "Start game", UiKit.MenuButtonFontSize, StartSoloOrPickFirstDibs);
-            _soloDibsModeRow = CreateChoiceRow(_soloRoot, "FIRST DIBS", out var dibsHeader);
-            StackChoiceRow(_soloDibsModeRow, dibsHeader, ref stackTopPx);
 
-            _soloSeatList = CreateSeatList(_soloRoot,
+            var soloColumn = (RectTransform)CreateButtonColumn(_soloRoot, "SoloColumn",
                 new Vector2(0.32f, StackBaseline), new Vector2(0.68f, 0.72f));
-            _soloSeatList.offsetMin = new Vector2(0f, stackTopPx);
+            soloColumn.offsetMin = new Vector2(0f, stackTopPx);
+            // Sized for a full table, so adding or removing players never moves what sits below.
+            _soloSeatList = CreateSeatList(soloColumn, Vector2.zero, Vector2.one);
+            var seatListSize = _soloSeatList.gameObject.AddComponent<LayoutElement>();
+            seatListSize.minHeight = seatListSize.preferredHeight = FullTableSeatListHeightPx;
+            seatListSize.flexibleHeight = 0;
+            AddSettingsDivider(soloColumn);
+            AddSettingsHeading(soloColumn, "Game Settings");
+            AddCheckbox(soloColumn, "Manual First Dibs", out _soloManualDibsTick, () =>
+            {
+                _soloPicksFirstDibs = !_soloPicksFirstDibs;
+                _soloManualDibsTick.enabled = _soloPicksFirstDibs;
+            });
             _soloRoot.gameObject.SetActive(false);
         }
 
@@ -81,11 +92,7 @@ namespace LemonadeWars.Unity
         {
             ActivateOnly(_soloRoot);
             RefreshSoloSeats();
-            ShowFirstDibsModes(_soloDibsModeRow, _soloPicksFirstDibs, isManual =>
-            {
-                _soloPicksFirstDibs = isManual;
-                ShowSoloSetup();
-            });
+            _soloManualDibsTick.enabled = _soloPicksFirstDibs;
         }
 
         private void StartSoloOrPickFirstDibs()
