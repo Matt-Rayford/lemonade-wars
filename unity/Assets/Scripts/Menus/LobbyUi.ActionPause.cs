@@ -9,10 +9,10 @@ namespace LemonadeWars.Unity
     public sealed partial class LobbyUi
     {
         private const string SoloActionPausePref = "lw_solo_action_pause_ms";
-        private const int ActionPauseSteps =
-            (ActionPauseLimits.MaxMs - ActionPauseLimits.MinMs) / ActionPauseLimits.StepMs;
         private const float PauseSliderHeightPx = 40f;
 
+        private TMPro.TMP_Text _soloPauseLabel;
+        private Slider _soloPauseSlider;
         private TMPro.TMP_Text _pauseLabel;
         private Slider _pauseSlider;
         private RectTransform _guestPauseLine;
@@ -25,46 +25,44 @@ namespace LemonadeWars.Unity
                 int saved = PlayerPrefs.GetInt(SoloActionPausePref, ActionPauseLimits.DefaultMs);
                 return ActionPauseLimits.IsOffered(saved) ? saved : ActionPauseLimits.DefaultMs;
             }
-            private set
+            set
             {
                 PlayerPrefs.SetInt(SoloActionPausePref, value);
                 PlayerPrefs.Save();
             }
         }
 
-        private static int PauseStepOf(int pauseMs) => (pauseMs - ActionPauseLimits.MinMs) / ActionPauseLimits.StepMs;
-
-        private static int PauseMsAt(float step) => ActionPauseLimits.MinMs + (int)step * ActionPauseLimits.StepMs;
-
-        /// <summary>"1s", "1.5s".</summary>
-        private static string PauseWords(int pauseMs) => $"{pauseMs / 1000f:0.#}s";
-
-        private static string PauseCaption(int pauseMs) => $"Action Pause — {PauseWords(pauseMs)}";
-
         /// <summary>The solo screen's slider, under its caption.</summary>
         private void BuildSoloActionPause(Transform soloColumn)
         {
-            var caption = AddSettingsLabel(soloColumn, "");
-            void ShowPause() => caption.text = PauseCaption(SoloActionPauseMs);
-            ShowPause();
-            var slider = UiKit.CreateSlider(soloColumn, ActionPauseSteps, PauseStepOf(SoloActionPauseMs));
-            slider.onValueChanged.AddListener(step =>
+            _soloPauseLabel = AddSettingsLabel(soloColumn, "");
+            _soloPauseSlider = UiKit.CreateSlider(soloColumn, ActionPauseSteps.Count,
+                ActionPauseSteps.StepOf(SoloActionPauseMs));
+            _soloPauseSlider.onValueChanged.AddListener(step =>
             {
-                SoloActionPauseMs = PauseMsAt(step);
-                ShowPause();
+                SoloActionPauseMs = ActionPauseSteps.MsAt(step);
+                _soloPauseLabel.text = ActionPauseSteps.Caption(SoloActionPauseMs);
                 Sfx.Play(Sfx.ButtonClick);
             });
+            ShowSoloActionPause();
+        }
+
+        /// <summary>The saved choice may have been changed from the pause menu since this screen was last up.</summary>
+        private void ShowSoloActionPause()
+        {
+            _soloPauseSlider.SetValueWithoutNotify(ActionPauseSteps.StepOf(SoloActionPauseMs));
+            _soloPauseLabel.text = ActionPauseSteps.Caption(SoloActionPauseMs);
         }
 
         /// <summary>The host's caption and slider, as on the solo screen; a guest reads the value as a line of words.</summary>
         private void BuildLobbyActionPause()
         {
             _pauseLabel = AddSettingsLabel(_lobbyRoot, "");
-            _pauseSlider = UiKit.CreateSlider(_lobbyRoot, ActionPauseSteps, PauseStepOf(ActionPauseLimits.DefaultMs));
+            _pauseSlider = UiKit.CreateSlider(_lobbyRoot, ActionPauseSteps.Count, ActionPauseSteps.StepOf(ActionPauseLimits.DefaultMs));
             _pauseSlider.onValueChanged.AddListener(step =>
             {
-                int pauseMs = PauseMsAt(step);
-                _pauseLabel.text = PauseCaption(pauseMs); // ahead of the room's echo
+                int pauseMs = ActionPauseSteps.MsAt(step);
+                _pauseLabel.text = ActionPauseSteps.Caption(pauseMs); // ahead of the room's echo
                 Sfx.Play(Sfx.ButtonClick);
                 WhenRoomIsOpen(() => OnSetActionPause?.Invoke(pauseMs));
             });
@@ -76,16 +74,16 @@ namespace LemonadeWars.Unity
         {
             if (!isHost)
             {
-                ShowSettingLine(_guestPauseLine, "ACTION PAUSE", PauseWords(pauseMs));
+                ShowSettingLine(_guestPauseLine, "ACTION PAUSE", ActionPauseSteps.Words(pauseMs));
                 return;
             }
             // The room echoes every stop of a drag: while the handle is held, an echo of an
             // earlier stop must not pull it back from under the cursor.
-            bool isBeingDragged = Input.GetMouseButton(0) && PauseStepOf(pauseMs) != (int)_pauseSlider.value;
+            bool isBeingDragged = Input.GetMouseButton(0) && ActionPauseSteps.StepOf(pauseMs) != (int)_pauseSlider.value;
             if (!isBeingDragged)
             {
-                _pauseSlider.SetValueWithoutNotify(PauseStepOf(pauseMs));
-                _pauseLabel.text = PauseCaption(pauseMs);
+                _pauseSlider.SetValueWithoutNotify(ActionPauseSteps.StepOf(pauseMs));
+                _pauseLabel.text = ActionPauseSteps.Caption(pauseMs);
             }
         }
     }

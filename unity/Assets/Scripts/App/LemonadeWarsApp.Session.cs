@@ -50,6 +50,33 @@ namespace LemonadeWars.Unity
         private float ActionPauseSeconds() =>
             (_remote != null ? _remote.Room.ActionPauseMs : _lobby.SoloActionPauseMs) / 1000f;
 
+        /// <summary>The Action Pause, when this player may change it mid-game: always against local bots, online only as the host.</summary>
+        private int? ChangeableActionPauseMs()
+        {
+            if (_screen != Screen.Game)
+            {
+                return null;
+            }
+            if (_remote == null)
+            {
+                return _lobby.SoloActionPauseMs;
+            }
+            return _remote.Room.YourSeat == 0 ? _remote.Room.ActionPauseMs : (int?)null;
+        }
+
+        /// <summary>Takes hold with the next card to land: the theatre reads the pause afresh each time.</summary>
+        private void SetActionPauseMidGame(int pauseMs)
+        {
+            if (_remote == null)
+            {
+                _lobby.SoloActionPauseMs = pauseMs;
+            }
+            else
+            {
+                _remote.SetActionPause(pauseMs);
+            }
+        }
+
         // ------------------------------------------------- start and finish
 
         private void StartLocalGame(IReadOnlyList<(string Name, string Level)> bots,

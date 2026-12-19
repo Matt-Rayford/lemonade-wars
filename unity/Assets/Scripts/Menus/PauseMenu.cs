@@ -6,14 +6,20 @@ namespace LemonadeWars.Unity
 {
     /// <summary>
     /// The Esc menu: pause the table (visually — the game itself keeps flowing for
-    /// the other players), read the rules, toggle sound, or bail to the main menu.
+    /// the other players), read the rules, toggle sound, set the pace, or bail to the main menu.
     /// </summary>
     public sealed class PauseMenu
     {
+        private const int ActionPauseLabelFontSize = 18;
+        private const float ActionPauseLabelHeightPx = 24f;
+        private static readonly Color ActionPauseLabelColor = new Color(0.8f, 0.8f, 0.8f);
+
         private readonly RectTransform _root;
         private readonly TMP_Text _soundLabel;
         private readonly Button _speedButton;
         private readonly TMP_Text _speedLabel;
+        private readonly TMP_Text _actionPauseLabel;
+        private readonly Slider _actionPauseSlider;
         private int _volumeBeforeMute;
 
         public System.Action OnRulebook;
@@ -22,6 +28,9 @@ namespace LemonadeWars.Unity
         public System.Action OnCycleSpeed;
         public System.Func<string> SpeedLabel;
         public System.Func<bool> HasBots;
+        /// <summary>The game's Action Pause in milliseconds, or null when it is not this player's to change (a guest, or no game on).</summary>
+        public System.Func<int?> ActionPauseMs;
+        public System.Action<int> OnSetActionPause;
 
         public bool IsOpen => _root.gameObject.activeSelf;
 
@@ -41,7 +50,7 @@ namespace LemonadeWars.Unity
                 typeof(Image));
             column.transform.SetParent(_root, false);
             column.GetComponent<Image>().color = new Color(0, 0, 0, 0.01f); // swallow the resume click
-            UiKit.Anchor((RectTransform)column.transform, new Vector2(0.38f, 0.28f), new Vector2(0.62f, 0.64f));
+            UiKit.Anchor((RectTransform)column.transform, new Vector2(0.38f, 0.19f), new Vector2(0.62f, 0.64f));
             var layout = column.GetComponent<VerticalLayoutGroup>();
             layout.spacing = 12;
             layout.childForceExpandHeight = false;
@@ -67,6 +76,17 @@ namespace LemonadeWars.Unity
                 RefreshSpeedLabel();
             }, clickSound: null);
             _speedLabel = _speedButton.GetComponentInChildren<TMP_Text>();
+            _actionPauseLabel = UiKit.CreateText(column.transform, "", ActionPauseLabelFontSize,
+                TextAnchor.MiddleLeft, ActionPauseLabelColor, body: true);
+            _actionPauseLabel.gameObject.AddComponent<LayoutElement>().minHeight = ActionPauseLabelHeightPx;
+            _actionPauseSlider = UiKit.CreateSlider(column.transform, ActionPauseSteps.Count, initialStep: 0);
+            _actionPauseSlider.onValueChanged.AddListener(step =>
+            {
+                int pauseMs = ActionPauseSteps.MsAt(step);
+                _actionPauseLabel.text = ActionPauseSteps.Caption(pauseMs);
+                Sfx.Play(Sfx.ButtonClick);
+                OnSetActionPause?.Invoke(pauseMs);
+            });
             AddButton("Quit to main menu", () =>
             {
                 Close();
@@ -81,6 +101,7 @@ namespace LemonadeWars.Unity
         {
             RefreshSoundLabel(); // the Settings slider may have moved since last time
             RefreshSpeedLabel();
+            RefreshActionPause();
             _root.gameObject.SetActive(true);
             _root.SetAsLastSibling();
         }
@@ -92,6 +113,19 @@ namespace LemonadeWars.Unity
             if (hasBots)
             {
                 _speedLabel.text = $"Bot speed: {(SpeedLabel?.Invoke() ?? "slow").ToUpperInvariant()}";
+            }
+        }
+
+        /// <summary>Shown to whoever may change it: the player in a game against local bots, the host of a room.</summary>
+        private void RefreshActionPause()
+        {
+            int? pauseMs = ActionPauseMs?.Invoke();
+            _actionPauseLabel.gameObject.SetActive(pauseMs != null);
+            _actionPauseSlider.gameObject.SetActive(pauseMs != null);
+            if (pauseMs is int shownMs)
+            {
+                _actionPauseSlider.SetValueWithoutNotify(ActionPauseSteps.StepOf(shownMs));
+                _actionPauseLabel.text = ActionPauseSteps.Caption(shownMs);
             }
         }
 

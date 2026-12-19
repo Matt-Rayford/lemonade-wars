@@ -94,6 +94,7 @@ namespace LemonadeWars.Unity
             ActivateOnly(_soloRoot);
             RefreshSoloSeats();
             _soloManualDibsTick.enabled = _soloPicksFirstDibs;
+            ShowSoloActionPause();
         }
 
         private void StartSoloOrPickFirstDibs()

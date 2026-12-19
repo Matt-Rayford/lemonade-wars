@@ -9,7 +9,10 @@ public sealed partial class Room
 {
     private DateTime _theatreUntil = DateTime.MinValue;
 
-    /// <summary>How long a played card rests in the action zone, on every client and for the bots; see <see cref="ActionPauseLimits"/>.</summary>
+    /// <summary>
+    /// How long a played card rests in the action zone, on every client and for the bots; see
+    /// <see cref="ActionPauseLimits"/>. The host's to set, before the game or during it.
+    /// </summary>
     public int ActionPauseMs { get; private set; } = ActionPauseLimits.DefaultMs;
 
     public string SetActionPause(int requestingSeat, int pauseMs)
@@ -21,15 +24,16 @@ public sealed partial class Room
             {
                 return "Only the host can change the action pause.";
             }
-            if (_game != null)
-            {
-                return "The game already started.";
-            }
             if (!ActionPauseLimits.IsOffered(pauseMs))
             {
                 return "The action pause must be 1 to 3 seconds, in half seconds.";
             }
             ActionPauseMs = pauseMs;
+            // A host who picked the wrong pace may change it mid-game; a restart must not put it back.
+            if (_game != null)
+            {
+                PersistHeaderField("actionPauseMs", pauseMs);
+            }
             toNotify = _seats.ToList();
         }
         BroadcastRoom(toNotify);

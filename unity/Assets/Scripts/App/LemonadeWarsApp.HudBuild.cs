@@ -247,6 +247,8 @@ namespace LemonadeWars.Unity
             _pause.HasBots = () => _screen == Screen.Game &&
                 (_session is LocalGameSession ||
                  (_remote != null && _remote.Room.Seats.Any(s => s.IsBot)));
+            _pause.ActionPauseMs = ChangeableActionPauseMs;
+            _pause.OnSetActionPause = SetActionPauseMidGame;
             _lobby.OnRulebook = () => _rulebook.Open();
         }
     }
