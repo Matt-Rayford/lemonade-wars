@@ -236,7 +236,8 @@ namespace LemonadeWars.Unity
         {
             Sfx.ApplySavedVolume();
             _pause = new PauseMenu(root);
-            _rulebook = new RulebookViewer(root, Application.streamingAssetsPath);
+            _rulebook = new RulebookViewer(root, Application.streamingAssetsPath,
+                LemonadeCardIndex(), BlackMarketCardIndex(), SupportingCardIndex(), VictoryPointCardIndex(), _preview);
             _pause.OnRulebook = () => _rulebook.Open();
             _pause.OnQuit = () => BackToMenu("");
             _pause.OnCycleSpeed = CycleSpeed;

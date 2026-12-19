@@ -76,6 +76,37 @@ namespace LemonadeWars.Unity
             return icon;
         }
 
+        /// <summary>
+        /// Outline-only line art from the icons folder, filled with white inside its lines
+        /// (<see cref="OutlineIconFiller"/>): a tint then colours the icon and leaves the lines dark.
+        /// Null if the file is missing.
+        /// </summary>
+        public static Texture2D LoadOutlineIconFilled(string fileName)
+        {
+            var icon = LoadTextureSharp(Path.Combine(Application.streamingAssetsPath, "icons", fileName));
+            if (icon == null)
+            {
+                return null;
+            }
+            var pixels = icon.GetPixels32();
+            var rgba = new byte[pixels.Length * 4];
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                rgba[i * 4] = pixels[i].r;
+                rgba[i * 4 + 1] = pixels[i].g;
+                rgba[i * 4 + 2] = pixels[i].b;
+                rgba[i * 4 + 3] = pixels[i].a;
+            }
+            OutlineIconFiller.FillInside(rgba, icon.width, icon.height);
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                pixels[i] = new Color32(rgba[i * 4], rgba[i * 4 + 1], rgba[i * 4 + 2], rgba[i * 4 + 3]);
+            }
+            icon.SetPixels32(pixels);
+            icon.Apply(updateMipmaps: true);
+            return icon;
+        }
+
         /// <summary>Unity's box-filtered auto-mips smear minified card text: when tools/make_mips.py
         /// has packed Lanczos levels into a sibling `name.mips.ext`, those replace them.</summary>
         /// <returns>Null if the image is missing.</returns>

@@ -39,6 +39,8 @@ namespace LemonadeWars.Unity
         private readonly Dictionary<string, Texture2D> _textures = new Dictionary<string, Texture2D>();
 
         private readonly RectTransform _root;
+        /// <summary>The page, its search and its page-turn controls: the Rulebook tab.</summary>
+        private readonly RectTransform _rulebookContent;
         private RawImage _pageImage;
         private TMP_Text _pageLabel;
         private TMP_InputField _search;
@@ -49,7 +51,13 @@ namespace LemonadeWars.Unity
 
         public bool IsOpen => _root.gameObject.activeSelf;
 
-        public RulebookViewer(RectTransform canvasRoot, string streamingAssetsPath)
+        /// <summary>A search box has the keyboard: arrow keys move its caret, not the page.</summary>
+        public bool IsTyping =>
+            _currentTab == Tab.Rulebook ? _search.isFocused : CurrentCardIndex.IsTyping;
+
+        public RulebookViewer(RectTransform canvasRoot, string streamingAssetsPath,
+            CardIndexPage.Deck lemonadeCards, CardIndexPage.Deck blackMarketCards, CardIndexPage.Deck supportingCards,
+            CardIndexPage.Deck victoryPointCards, CardPreview preview)
         {
             _imagesRoot = Path.Combine(streamingAssetsPath, "images");
             LoadPages(Path.Combine(streamingAssetsPath, "game-data", "rulebook.json"));
@@ -58,24 +66,28 @@ namespace LemonadeWars.Unity
             UiKit.Anchor(_root, Vector2.zero, Vector2.one);
             UiKit.CreateWallpaper(_root, Vector2.one);
 
-            BuildTitleAndCloseButton();
+            _rulebookContent = UiKit.CreatePanel(_root, "RulebookTab", Color.clear);
+            _rulebookContent.GetComponent<Image>().raycastTarget = false;
+            UiKit.Anchor(_rulebookContent, Vector2.zero, Vector2.one);
             BuildSearchColumn();
             BuildPageColumn();
             BuildPageTurnControls();
+
+            _lemonadeCards = new CardIndexPage(_root, "LemonadeCards", lemonadeCards, preview, BelowTabBarPx);
+            _blackMarketCards = new CardIndexPage(_root, "BlackMarketCards", blackMarketCards, preview, BelowTabBarPx);
+            _supportingCards = new CardIndexPage(_root, "SupportingCards", supportingCards, preview, BelowTabBarPx);
+            _victoryPointCards = new CardIndexPage(_root, "VictoryPointCards", victoryPointCards, preview, BelowTabBarPx);
+            BuildTabBar();
+            BuildCloseButton();
 
             _root.gameObject.SetActive(false);
         }
 
         public void Open()
         {
-            if (_pages.Count == 0)
-            {
-                return;
-            }
             _root.gameObject.SetActive(true);
             _root.SetAsLastSibling();
-            ShowPage(_currentPage);
-            RenderResults();
+            ShowTab(_currentTab);
         }
 
         public void Close()
@@ -89,6 +101,15 @@ namespace LemonadeWars.Unity
         /// </summary>
         public void Step(int delta)
         {
+            if (_currentTab != Tab.Rulebook)
+            {
+                CurrentCardIndex.Step(delta);
+                return;
+            }
+            if (_pages.Count == 0)
+            {
+                return;
+            }
             int before = _currentPage;
             ShowPage(_currentPage + delta);
             if (_currentPage != before)
@@ -156,26 +177,22 @@ namespace LemonadeWars.Unity
 
         // --------------------------------------------------------- chrome
 
-        private void BuildTitleAndCloseButton()
+        private void BuildCloseButton()
         {
-            var title = UiKit.CreateText(_root, "RULEBOOK", 34, TextAnchor.MiddleCenter,
-                UiKit.ButtonColor);
-            UiKit.Anchor((RectTransform)title.transform, new Vector2(0f, 0.93f), new Vector2(1f, 1f));
-
             var closeButton = UiKit.CreateButton(_root, "X", 22, Close);
             var closeRect = (RectTransform)closeButton.transform;
             UiKit.Anchor(closeRect, new Vector2(1f, 1f), new Vector2(1f, 1f));
             closeRect.pivot = new Vector2(1f, 1f);
             closeRect.sizeDelta = new Vector2(46f, 46f);
             closeRect.anchoredPosition = new Vector2(-18f, -14f);
-            CenterButtonLabel(closeButton);
+            UiKit.CenterLabel(closeButton);
         }
 
         private void BuildPageColumn()
         {
             _pageImage = new GameObject("PageImage", typeof(RectTransform), typeof(RawImage))
                 .GetComponent<RawImage>();
-            _pageImage.transform.SetParent(_root, false);
+            _pageImage.transform.SetParent(_rulebookContent, false);
             var pageRect = (RectTransform)_pageImage.transform;
             pageRect.anchorMin = pageRect.anchorMax = BlockCenter;
             pageRect.pivot = new Vector2(1f, 0.5f);
@@ -194,37 +211,29 @@ namespace LemonadeWars.Unity
             float navTop = -PageHeightPx / 2f - 10f;
             float pageLeft = HalfBlockWidthPx - PageWidthPx;
 
-            var prev = UiKit.CreateButton(_root, "<", 26, () => Step(-1), clickSound: null);
+            var prev = UiKit.CreateButton(_rulebookContent, "<", 26, () => Step(-1), clickSound: null);
             var prevRect = (RectTransform)prev.transform;
             prevRect.anchorMin = prevRect.anchorMax = BlockCenter;
             prevRect.pivot = new Vector2(0f, 1f);
             prevRect.anchoredPosition = new Vector2(pageLeft, navTop);
             prevRect.sizeDelta = new Vector2(46f, 46f);
-            CenterButtonLabel(prev);
+            UiKit.CenterLabel(prev);
 
-            var next = UiKit.CreateButton(_root, ">", 26, () => Step(1), clickSound: null);
+            var next = UiKit.CreateButton(_rulebookContent, ">", 26, () => Step(1), clickSound: null);
             var nextRect = (RectTransform)next.transform;
             nextRect.anchorMin = nextRect.anchorMax = BlockCenter;
             nextRect.pivot = new Vector2(1f, 1f);
             nextRect.anchoredPosition = new Vector2(HalfBlockWidthPx, navTop);
             nextRect.sizeDelta = new Vector2(46f, 46f);
-            CenterButtonLabel(next);
+            UiKit.CenterLabel(next);
 
-            _pageLabel = UiKit.CreateText(_root, "", 20, TextAnchor.MiddleCenter,
+            _pageLabel = UiKit.CreateText(_rulebookContent, "", 20, TextAnchor.MiddleCenter,
                 new Color(0.85f, 0.87f, 0.9f), body: true);
             var labelRect = (RectTransform)_pageLabel.transform;
             labelRect.anchorMin = labelRect.anchorMax = BlockCenter;
             labelRect.pivot = new Vector2(0.5f, 1f);
             labelRect.anchoredPosition = new Vector2(pageLeft + PageWidthPx / 2f, navTop);
             labelRect.sizeDelta = new Vector2(300f, 46f);
-        }
-
-        /// <summary>Square glyph buttons: kill CreateButton's left-aligned label inset.</summary>
-        private static void CenterButtonLabel(Button button)
-        {
-            var text = button.GetComponentInChildren<TMP_Text>();
-            text.alignment = TextAlignmentOptions.Center;
-            UiKit.Anchor((RectTransform)text.transform, Vector2.zero, Vector2.one);
         }
     }
 }
