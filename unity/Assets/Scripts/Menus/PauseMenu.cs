@@ -91,7 +91,7 @@ namespace LemonadeWars.Unity
             _speedButton.gameObject.SetActive(hasBots);
             if (hasBots)
             {
-                _speedLabel.text = $"Bot speed: {(SpeedLabel?.Invoke() ?? "medium").ToUpperInvariant()}";
+                _speedLabel.text = $"Bot speed: {(SpeedLabel?.Invoke() ?? "slow").ToUpperInvariant()}";
             }
         }
 

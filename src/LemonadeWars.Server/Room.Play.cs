@@ -22,8 +22,30 @@ public sealed partial class Room
     private bool _botPumpActive;
     private DateTime _rollTheatreUntil = DateTime.MinValue;
 
-    /// <summary>0 means instant bots (tests), which also skips the roll theatre hold.</summary>
-    private int BotDelayMs => _botDelayOverrideMs >= 0 ? _botDelayOverrideMs : _botDelayMs;
+    /// <summary>
+    /// The pause between bot actions at the room's speed; the server's own setting is the medium
+    /// pace. A server set to 0 has instant bots at every speed (tests), which also skips the roll
+    /// theatre hold.
+    /// </summary>
+    private int BotDelayMs
+    {
+        get
+        {
+            if (_botDelayMs <= 0)
+            {
+                return 0;
+            }
+            switch (BotSpeed)
+            {
+                case "slow":
+                    return SlowBotDelayMs;
+                case "fast":
+                    return FastBotDelayMs;
+                default:
+                    return _botDelayMs;
+            }
+        }
+    }
 
     /// <summary>For rehydrated rooms, where a bot may have been mid-turn when the server died.</summary>
     public void PumpBots() => RunDetached(EnsureBotPumpAsync(), "bot pump");

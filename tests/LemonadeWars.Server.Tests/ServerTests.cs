@@ -195,7 +195,7 @@ public class ServerTests : IClassFixture<WebApplicationFactory<Program>>
     {
         await using var host = await TestClient.ConnectAsync(_factory);
         var room = await host.CreateRoomAsync("Host");
-        Assert.Equal("medium", (string)room["speed"]!);
+        Assert.Equal("slow", (string)room["speed"]!);
 
         await host.SendAsync(new { type = "set_speed", speed = "fast" });
         room = await host.NextOfTypeAsync("room");

@@ -12,7 +12,7 @@ namespace LemonadeWars.Unity
         public bool Started;
         public List<SeatInfo> Seats = new List<SeatInfo>();
         /// <summary>Room-wide bot pacing, server-confirmed: "slow" / "medium" / "fast".</summary>
-        public string Speed = "medium";
+        public string Speed = "slow";
         /// <summary>Seconds an awaited player has per action, server-confirmed; 0 = no limit.</summary>
         public int ActionTimerSeconds = 60;
         /// <summary>A FirstDibsModes value, server-confirmed.</summary>

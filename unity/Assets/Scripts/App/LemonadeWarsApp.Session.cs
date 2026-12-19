@@ -17,15 +17,17 @@ namespace LemonadeWars.Unity
 
         private const string SpeedPref = "lw_game_speed";
         private static readonly string[] SpeedOrder = { "slow", "medium", "fast" };
+        /// <summary>For a player who has never picked one: newer players asked for time to follow what each bot does.</summary>
+        private const string DefaultSpeed = "slow";
 
         private static float LocalStepSeconds(string speed) =>
-            speed == "slow" ? 2.0f : speed == "fast" ? 0.45f : 1.0f;
+            speed == "slow" ? 3.0f : speed == "fast" ? 0.45f : 1.0f;
 
         /// <summary>Local games follow the saved preference; online rooms follow the server.</summary>
         private string CurrentSpeed() =>
             _remote != null && _screen == Screen.Game
-                ? (string.IsNullOrEmpty(_remote.Room.Speed) ? "medium" : _remote.Room.Speed)
-                : PlayerPrefs.GetString(SpeedPref, "medium");
+                ? (string.IsNullOrEmpty(_remote.Room.Speed) ? DefaultSpeed : _remote.Room.Speed)
+                : PlayerPrefs.GetString(SpeedPref, DefaultSpeed);
 
         private void CycleSpeed()
         {
@@ -60,7 +62,7 @@ namespace LemonadeWars.Unity
             var localSession = new LocalGameSession(_db, names.ToArray(), 0,
                 (ulong)System.DateTime.Now.Ticks,
                 _soloBots.Select(b => b.Level).ToList(), firstDibs);
-            localSession.BotStepSeconds = LocalStepSeconds(PlayerPrefs.GetString(SpeedPref, "medium"));
+            localSession.BotStepSeconds = LocalStepSeconds(PlayerPrefs.GetString(SpeedPref, DefaultSpeed));
             localSession.HoldBots = () => _dice.IsBusy || _fx.IsBusy || _turnBanner.IsOpen || _playTheatre.IsBusy;
             _session = localSession;
             _session.EventEmitted += OnGameEvent;

@@ -66,7 +66,7 @@ namespace LemonadeWars.Protocol
         public string Token { get; set; } = "";
         public bool Started { get; set; }
         /// <summary>Bot pacing: "slow" / "medium" / "fast".</summary>
-        public string Speed { get; set; } = "medium";
+        public string Speed { get; set; } = "slow";
         /// <summary>Seconds an awaited player has before the table acts for them; 0 = no limit.</summary>
         public int ActionTimerSeconds { get; set; }
         /// <summary>A <see cref="FirstDibsModes"/> value.</summary>

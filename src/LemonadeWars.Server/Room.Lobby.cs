@@ -7,15 +7,15 @@ namespace LemonadeWars.Server;
 
 public sealed partial class Room
 {
-    private const int SlowBotDelayMs = 2200;
+    private const int SlowBotDelayMs = 3000;
     private const int FastBotDelayMs = 500;
-    private const int NoBotDelayOverride = -1;
+    /// <summary>The pace a room opens at: newer players asked for time to follow what each bot does.</summary>
+    private const string DefaultBotSpeed = "slow";
 
     private static readonly string[] BotNames = { "Benny", "Cleo", "Dex", "Squeezy" };
 
     /// <summary>Room-wide bot pacing: "slow" / "medium" / "fast".</summary>
-    public string BotSpeed { get; private set; } = "medium";
-    private int _botDelayOverrideMs = NoBotDelayOverride;
+    public string BotSpeed { get; private set; } = DefaultBotSpeed;
 
     /// <summary>A <see cref="FirstDibsModes"/> value: dealt at random, or hand-picked by the host as they start the game.</summary>
     public string FirstDibsMode { get; private set; } = FirstDibsModes.Random;
@@ -133,16 +133,9 @@ public sealed partial class Room
             switch ((speed ?? "").Trim().ToLowerInvariant())
             {
                 case "slow":
-                    BotSpeed = "slow";
-                    _botDelayOverrideMs = SlowBotDelayMs;
-                    break;
-                case "fast":
-                    BotSpeed = "fast";
-                    _botDelayOverrideMs = FastBotDelayMs;
-                    break;
                 case "medium":
-                    BotSpeed = "medium";
-                    _botDelayOverrideMs = NoBotDelayOverride;
+                case "fast":
+                    BotSpeed = speed!.Trim().ToLowerInvariant();
                     break;
                 default:
                     return "Speed must be slow, medium, or fast.";
