@@ -17,5 +17,7 @@ namespace LemonadeWars.Unity
         public int ActionTimerSeconds = 60;
         /// <summary>A FirstDibsModes value, server-confirmed.</summary>
         public string FirstDibsMode = FirstDibsModes.Random;
+        /// <summary>How long a played card rests in the action zone, server-confirmed.</summary>
+        public int ActionPauseMs = ActionPauseLimits.BeforeTheSettingMs;
     }
 }

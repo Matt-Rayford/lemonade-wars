@@ -23,7 +23,9 @@ namespace LemonadeWars.Unity
         private const float PickedRimPx = 6f;
         private static readonly Color PassedOverTint = new Color(0.4f, 0.4f, 0.45f);
 
-        private RectTransform _lobbyDibsModeRow;
+        private RectTransform _lobbyManualDibsCheckbox;
+        private Image _lobbyManualDibsTick;
+        private bool _lobbyIsManualDibs;
         private bool _soloPicksFirstDibs;
         private Image _soloManualDibsTick;
 
@@ -37,16 +39,6 @@ namespace LemonadeWars.Unity
         private int _dibsNeeded;
         private System.Action<IReadOnlyList<string>> _onDibsAccepted;
         private System.Action _onDibsPickBack;
-
-        /// <summary>A null <paramref name="onChange"/> shows the setting without letting it be changed.</summary>
-        private static void ShowFirstDibsModes(RectTransform row, bool isManual, System.Action<bool> onChange)
-        {
-            UiKit.Clear(row);
-            AddChoice(row, "RANDOM", !isManual,
-                onChange != null && isManual ? () => onChange(false) : (System.Action)null);
-            AddChoice(row, "MANUAL", isManual,
-                onChange != null && !isManual ? () => onChange(true) : (System.Action)null);
-        }
 
         // ------------------------------------------------------- the picker
 

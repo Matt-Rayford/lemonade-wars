@@ -8,7 +8,6 @@ namespace LemonadeWars.Unity
     public sealed partial class LobbyUi
     {
         private const int ChoiceFontSize = UiKit.MenuButtonFontSize;
-        private const float ChoiceHeaderHeightPx = 40f;
         private static readonly Color ChoiceHeaderColor = new Color(0.8f, 0.8f, 0.8f);
         /// <summary>The plain menu button's resting colours.</summary>
         private static readonly Color ChoiceIdle = new Color(0.58f, 0.61f, 0.67f, 0.32f);
@@ -17,32 +16,16 @@ namespace LemonadeWars.Unity
         private const float SettingLineHeightPx = 36f;
         private const float SettingLineGapPx = 10f;
 
-        /// <summary>An empty choice row and its header, for the caller to stack.</summary>
-        private static RectTransform CreateChoiceRow(RectTransform screen, string header, out RectTransform headerRect)
-        {
-            var row = CreateButtonRow(screen, header + " choices", Vector2.zero, Vector2.one);
-            var headerText = UiKit.CreateText(screen, header, ChoiceFontSize,
-                TextAnchor.MiddleCenter, ChoiceHeaderColor);
-            headerRect = (RectTransform)headerText.transform;
-            return row;
-        }
-
-        private static void StackChoiceRow(RectTransform row, RectTransform headerRect, ref float stackTopPx)
-        {
-            StackOnBaseline(row, MenuButtonHeightPx, ref stackTopPx);
-            StackOnBaseline(headerRect, ChoiceHeaderHeightPx, ref stackTopPx);
-        }
-
         // ---- the same settings as one line of words, for players who cannot change them
 
-        /// <summary>An empty centred line, for the caller to stack and <see cref="ShowSettingLine"/> to fill.</summary>
+        /// <summary>An empty line read from the left, for the caller to stack and <see cref="ShowSettingLine"/> to fill.</summary>
         private static RectTransform CreateSettingLine(RectTransform screen, string name)
         {
             var lineGo = new GameObject(name, typeof(RectTransform), typeof(HorizontalLayoutGroup));
             lineGo.transform.SetParent(screen, false);
             var layout = lineGo.GetComponent<HorizontalLayoutGroup>();
             layout.spacing = SettingLineGapPx;
-            layout.childAlignment = TextAnchor.MiddleCenter;
+            layout.childAlignment = TextAnchor.MiddleLeft;
             layout.childForceExpandWidth = false;
             layout.childForceExpandHeight = false;
             layout.childControlWidth = true;

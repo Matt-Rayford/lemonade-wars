@@ -23,6 +23,7 @@ namespace LemonadeWars.Unity
         public System.Action<int> OnRemoveBotSeat;             // seat index
         public System.Action<int, string> OnSetBotLevel;       // seat index, level
         public System.Action<int> OnSetActionTimer;            // seconds; 0 = no limit
+        public System.Action<int> OnSetActionPause;            // milliseconds, one of ActionPauseLimits
         public System.Action<string> OnSetFirstDibsMode;       // a FirstDibsModes value
         public System.Action OnStart;
         public System.Action<bool> OnReadyToggle;
@@ -43,6 +44,7 @@ namespace LemonadeWars.Unity
         private const int MaxSeats = 5;
         /// <summary>The air between neighbouring menu buttons, side by side or stacked.</summary>
         private const float ButtonGapPx = 14f;
+        private const float LabelToControlGapPx = 4f;
         private const float MenuButtonHeightPx = 70f;
         /// <summary>The screen-height fraction that stacked controls stand on, and the band they span.</summary>
         private const float StackBaseline = 0.05f;
@@ -127,13 +129,22 @@ namespace LemonadeWars.Unity
         /// raises <paramref name="stackTopPx"/> past it with the gap included: every row keeps its
         /// height and the same air around it at any window shape.
         /// </summary>
-        private static void StackOnBaseline(RectTransform row, float heightPx, ref float stackTopPx)
+        private static void StackOnBaseline(RectTransform row, float heightPx, ref float stackTopPx,
+            float gapAbovePx = ButtonGapPx)
         {
             row.anchorMin = new Vector2(StackLeft, StackBaseline);
             row.anchorMax = new Vector2(StackRight, StackBaseline);
             row.offsetMin = new Vector2(0f, stackTopPx);
             row.offsetMax = new Vector2(0f, stackTopPx + heightPx);
-            stackTopPx += heightPx + ButtonGapPx;
+            stackTopPx += heightPx + gapAbovePx;
+        }
+
+        /// <summary>A control with its settings label close over it: the two read as one thing.</summary>
+        private static void StackLabelledControl(RectTransform control, float controlHeightPx,
+            RectTransform label, ref float stackTopPx)
+        {
+            StackOnBaseline(control, controlHeightPx, ref stackTopPx, LabelToControlGapPx);
+            StackOnBaseline(label, SettingsLabelHeightPx, ref stackTopPx);
         }
 
         private static Transform CreateButtonColumn(RectTransform parent, string name,

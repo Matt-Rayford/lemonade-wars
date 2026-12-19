@@ -13,8 +13,11 @@ namespace LemonadeWars.Unity
         private const float LobbySeatsTop = 0.83f;
 
         private RectTransform _everyoneControls;
-        private RectTransform _timerHeader;
-        private RectTransform _dibsModeHeader;
+        /// <summary>False while a creator's room is still being opened: their controls show, but nothing pressed is sent yet.</summary>
+        private bool _lobbyRoomIsOpen;
+        private RectTransform _lobbySettingsDivider;
+        private RectTransform _lobbySettingsHeading;
+        private RectTransform _timerLabel;
         /// <summary>What a guest sees in place of the host's buttons: the settings as words, nothing to click.</summary>
         private RectTransform _guestTimerLine;
         private RectTransform _guestDibsLine;
@@ -29,7 +32,8 @@ namespace LemonadeWars.Unity
                 new Vector2(0, LobbyTitleBottom), new Vector2(1, LobbyTitleTop));
 
             _hostControls = CreateButtonRow(_lobbyRoot, "HostControls", Vector2.zero, Vector2.one);
-            UiKit.CreateButton(_hostControls, "Start game", UiKit.MenuButtonFontSize, () => OnStart?.Invoke());
+            UiKit.CreateButton(_hostControls, "Start game", UiKit.MenuButtonFontSize,
+                () => WhenRoomIsOpen(() => OnStart?.Invoke()));
 
             _everyoneControls = CreateButtonRow(_lobbyRoot, "EveryoneControls", Vector2.zero, Vector2.one);
             UiKit.CreateButton(_everyoneControls, "Back", UiKit.MenuButtonFontSize, () => OnLeave?.Invoke());
@@ -37,8 +41,16 @@ namespace LemonadeWars.Unity
                 "READY UP", UiKit.MenuButtonFontSize, () => OnReadyToggle?.Invoke(!_myReady));
             _readyLabel = readyButton.GetComponentInChildren<TMP_Text>();
 
-            _timerChoiceRow = CreateChoiceRow(_lobbyRoot, "ACTION TIMER", out _timerHeader);
-            _lobbyDibsModeRow = CreateChoiceRow(_lobbyRoot, "FIRST DIBS", out _dibsModeHeader);
+            // The same Game Settings section as the solo screen, placed by hand: this screen stacks
+            // its rows up from the bottom so the seats keep whatever room is left.
+            _lobbySettingsDivider = AddSettingsDivider(_lobbyRoot);
+            _lobbySettingsHeading = AddSettingsHeading(_lobbyRoot, "Game Settings");
+            _lobbyManualDibsCheckbox = AddCheckbox(_lobbyRoot, "Manual First Dibs", out _lobbyManualDibsTick,
+                () => WhenRoomIsOpen(() => OnSetFirstDibsMode?.Invoke(
+                    _lobbyIsManualDibs ? FirstDibsModes.Random : FirstDibsModes.Manual)));
+            BuildLobbyActionPause();
+            _timerLabel = (RectTransform)AddSettingsLabel(_lobbyRoot, "Action Timer").transform;
+            _timerChoiceRow = CreateButtonRow(_lobbyRoot, "ActionTimerChoices", Vector2.zero, Vector2.one);
             _guestTimerLine = CreateSettingLine(_lobbyRoot, "ActionTimerSetting");
             _guestDibsLine = CreateSettingLine(_lobbyRoot, "FirstDibsSetting");
 
@@ -49,19 +61,33 @@ namespace LemonadeWars.Unity
             ArrangeLobbyControls(isHost: false);
         }
 
+        private void WhenRoomIsOpen(System.Action change)
+        {
+            if (_lobbyRoomIsOpen)
+            {
+                change();
+            }
+        }
+
         /// <summary>
-        /// Bottom to top. A host: Start Game, Back / Ready Up, the action timer's buttons, First
-        /// Dibs' buttons, the status line, the seats. A guest has no Start Game, and reads the two
-        /// settings as lines of words: buttons they cannot press only look broken.
+        /// Bottom to top. A host: Start Game, Back / Ready Up, then the Game Settings section (the
+        /// action timer's buttons, the action pause's slider, the First Dibs checkbox, under their
+        /// heading and divider), the status line, the seats. A guest has no Start Game, and reads the
+        /// settings as lines of words: controls they cannot use only look broken.
         /// </summary>
         private void ArrangeLobbyControls(bool isHost)
         {
-            foreach (var hostOnly in new[] { _hostControls, _timerChoiceRow, _timerHeader, _lobbyDibsModeRow, _dibsModeHeader })
+            var pauseLabel = (RectTransform)_pauseLabel.transform;
+            var pauseSlider = (RectTransform)_pauseSlider.transform;
+            foreach (var hostOnly in new[]
+                { _hostControls, _timerChoiceRow, _timerLabel, pauseSlider, pauseLabel, _lobbyManualDibsCheckbox })
             {
                 hostOnly.gameObject.SetActive(isHost);
             }
-            _guestTimerLine.gameObject.SetActive(!isHost);
-            _guestDibsLine.gameObject.SetActive(!isHost);
+            foreach (var guestOnly in new[] { _guestTimerLine, _guestPauseLine, _guestDibsLine })
+            {
+                guestOnly.gameObject.SetActive(!isHost);
+            }
 
             float stackTopPx = 0f;
             if (isHost)
@@ -71,14 +97,18 @@ namespace LemonadeWars.Unity
             StackOnBaseline(_everyoneControls, MenuButtonHeightPx, ref stackTopPx);
             if (isHost)
             {
-                StackChoiceRow(_timerChoiceRow, _timerHeader, ref stackTopPx);
-                StackChoiceRow(_lobbyDibsModeRow, _dibsModeHeader, ref stackTopPx);
+                StackLabelledControl(_timerChoiceRow, MenuButtonHeightPx, _timerLabel, ref stackTopPx);
+                StackLabelledControl(pauseSlider, PauseSliderHeightPx, pauseLabel, ref stackTopPx);
+                StackOnBaseline(_lobbyManualDibsCheckbox, CheckboxRowHeightPx, ref stackTopPx);
             }
             else
             {
                 StackOnBaseline(_guestTimerLine, SettingLineHeightPx, ref stackTopPx);
+                StackOnBaseline(_guestPauseLine, SettingLineHeightPx, ref stackTopPx);
                 StackOnBaseline(_guestDibsLine, SettingLineHeightPx, ref stackTopPx);
             }
+            StackOnBaseline(_lobbySettingsHeading, SettingsHeadingHeightPx, ref stackTopPx);
+            StackOnBaseline(_lobbySettingsDivider, SettingsDividerHeightPx, ref stackTopPx);
 
             var statusRect = (RectTransform)_lobbyStatus.transform;
             StackOnBaseline(statusRect, LobbyStatusHeightPx, ref stackTopPx);
@@ -88,13 +118,15 @@ namespace LemonadeWars.Unity
             _lobbySeatList.offsetMin = new Vector2(0f, stackTopPx);
         }
 
-        public void ShowLobby(RemoteRoomState room, string status, bool myReady)
+        /// <param name="isHost">True for a room's creator even before the server has opened it: their
+        /// controls are on screen from the first frame, not swapped in when the room arrives.</param>
+        public void ShowLobby(RemoteRoomState room, string status, bool myReady, bool isHost)
         {
             ActivateOnly(_lobbyRoot);
             _myReady = myReady;
-            _lobbyTitle.text = string.IsNullOrEmpty(room.Code) ? "CONNECTING..." : $"ROOM {room.Code}";
+            _lobbyRoomIsOpen = !string.IsNullOrEmpty(room.Code);
+            _lobbyTitle.text = _lobbyRoomIsOpen ? $"ROOM {room.Code}" : "CONNECTING...";
 
-            bool isHost = room.YourSeat == 0;
             UiKit.Clear(_lobbySeatList);
             if (room.Seats.Count == 0)
             {
@@ -123,12 +155,14 @@ namespace LemonadeWars.Unity
             }
 
             ArrangeLobbyControls(isHost);
+            // Until the room says otherwise, a new one opens at the default.
+            ShowLobbyActionPause(isHost, _lobbyRoomIsOpen ? room.ActionPauseMs : ActionPauseLimits.DefaultMs);
             bool isManualDibs = room.FirstDibsMode == FirstDibsModes.Manual;
             if (isHost)
             {
                 ShowActionTimerChoices(room.ActionTimerSeconds);
-                ShowFirstDibsModes(_lobbyDibsModeRow, isManualDibs, isManual => OnSetFirstDibsMode?.Invoke(
-                    isManual ? FirstDibsModes.Manual : FirstDibsModes.Random));
+                _lobbyIsManualDibs = isManualDibs;
+                _lobbyManualDibsTick.enabled = isManualDibs;
             }
             else
             {

@@ -34,6 +34,7 @@ public sealed partial class Room
             string[] names = room.RestoreSeats(header);
             // Logs from before the action timer belong to games that started without one.
             room.ActionTimerSeconds = (int?)header["actionTimerSeconds"] ?? NoActionTimer;
+            room.ActionPauseMs = (int?)header["actionPauseMs"] ?? ActionPauseLimits.BeforeTheSettingMs;
             // Only a hand-picked row is logged; a dealt one comes back out of the seed.
             var handPickedFirstDibs = (header["firstDibs"] as JArray)?.Select(id => (string)id!).ToList();
             if (handPickedFirstDibs != null)
@@ -104,6 +105,7 @@ public sealed partial class Room
             ["players"] = new JArray(_seats.Select(s => s.PlayerId ?? "")),
             ["botLevels"] = new JArray(_seats.Select(s => s.BotLevel)),
             ["actionTimerSeconds"] = ActionTimerSeconds,
+            ["actionPauseMs"] = ActionPauseMs,
         };
         if (FirstDibsMode == FirstDibsModes.Manual)
         {

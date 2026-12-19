@@ -71,7 +71,7 @@ namespace LemonadeWars.Unity
                 : VoiceLines.Available[0];
 
         /// <summary>A box with its caption to the right; a click anywhere on the row flips it.</summary>
-        private static void AddCheckbox(Transform settingsColumn, string caption, out Image tick,
+        private static RectTransform AddCheckbox(Transform settingsColumn, string caption, out Image tick,
             System.Action onFlip)
         {
             var rowGo = new GameObject(caption, typeof(RectTransform), typeof(Image),
@@ -122,6 +122,7 @@ namespace LemonadeWars.Unity
                 Sfx.Play(Sfx.ButtonClick);
                 onFlip();
             });
+            return (RectTransform)rowGo.transform;
         }
 
         /// <summary>Redrawn after every change.</summary>

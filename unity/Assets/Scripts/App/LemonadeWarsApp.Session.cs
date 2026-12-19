@@ -46,6 +46,10 @@ namespace LemonadeWars.Unity
             }
         }
 
+        /// <summary>The game's Action Pause: the room's online, the player's own choice against local bots.</summary>
+        private float ActionPauseSeconds() =>
+            (_remote != null ? _remote.Room.ActionPauseMs : _lobby.SoloActionPauseMs) / 1000f;
+
         // ------------------------------------------------- start and finish
 
         private void StartLocalGame(IReadOnlyList<(string Name, string Level)> bots,

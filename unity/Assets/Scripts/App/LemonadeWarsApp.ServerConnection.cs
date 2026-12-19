@@ -85,8 +85,15 @@ namespace LemonadeWars.Unity
             PlayerPrefs.SetString("lw_name", name);
             _screen = Screen.Lobby;
             _lobbyRevision = -1;
-            _lobby.ShowLobby(_remote.Room, "Connecting to " + url + "...", false);
+            _lobby.ShowLobby(_remote.Room, "Connecting to " + url + "...", false, ViewerHostsRoom());
         }
+
+        /// <summary>
+        /// A room's creator is its host before the server has said so: the lobby opens with their
+        /// controls in place, where waiting for the room message would show a guest's view first.
+        /// </summary>
+        private bool ViewerHostsRoom() =>
+            _remote.Room.YourSeat == 0 || (_pendingCreate && string.IsNullOrEmpty(_remote.Room.Code));
 
         /// <summary>Sends the deferred lobby verb once the socket is open, or gives up.</summary>
         private void TickPendingConnection()
@@ -161,7 +168,7 @@ namespace LemonadeWars.Unity
             _remote.JoinRoom(code, _lobby.DisplayName, VoiceLines.MyVoice,
                 string.IsNullOrEmpty(token) ? null : token);
             _lobbyRevision = -1;
-            _lobby.ShowLobby(_remote.Room, $"Joining {code}...", false);
+            _lobby.ShowLobby(_remote.Room, $"Joining {code}...", false, isHost: false);
         }
 
         /// <summary>
@@ -194,7 +201,7 @@ namespace LemonadeWars.Unity
         private void ReturnToLobbyFromPicker()
         {
             _lobbyRevision = -1; // TickLobby redraws the lobby, with whatever the server said since
-            _lobby.ShowLobby(_remote.Room, "", _remote.MyReady);
+            _lobby.ShowLobby(_remote.Room, "", _remote.MyReady, ViewerHostsRoom());
         }
 
         /// <summary>Remember enough to resume this room after a crash or redeploy.</summary>
@@ -241,7 +248,7 @@ namespace LemonadeWars.Unity
             string status = _remote.ConnectionError.Length > 0
                 ? _remote.ConnectionError
                 : _remote.Log.LastOrDefault(l => l.StartsWith("!"))?.TrimStart('!', ' ') ?? "";
-            _lobby.ShowLobby(_remote.Room, status, _remote.MyReady);
+            _lobby.ShowLobby(_remote.Room, status, _remote.MyReady, ViewerHostsRoom());
             SaveResume();
         }
 

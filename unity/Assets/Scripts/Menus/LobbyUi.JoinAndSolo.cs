@@ -85,6 +85,7 @@ namespace LemonadeWars.Unity
                 _soloPicksFirstDibs = !_soloPicksFirstDibs;
                 _soloManualDibsTick.enabled = _soloPicksFirstDibs;
             });
+            BuildSoloActionPause(soloColumn);
             _soloRoot.gameObject.SetActive(false);
         }
 
