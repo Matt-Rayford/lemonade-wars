@@ -234,7 +234,7 @@ namespace LemonadeWars.Unity
 
         /// <summary>The same colours as the lobby's difficulty chips.</summary>
         private static string BotLevelColorHex(string botLevel) =>
-            botLevel == "wambulance" ? "#8CC7FF"
+            botLevel == "wambulance" ? "#FF4545"
             : botLevel == "hard" ? "#FF9E73"
             : botLevel == "easy" ? "#9EE59E" : "#D9E0EB";
 

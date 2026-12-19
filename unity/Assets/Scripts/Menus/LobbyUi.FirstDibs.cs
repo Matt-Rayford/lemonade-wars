@@ -24,8 +24,8 @@ namespace LemonadeWars.Unity
         private static readonly Color PassedOverTint = new Color(0.4f, 0.4f, 0.45f);
 
         private RectTransform _lobbyDibsModeRow;
-        private RectTransform _soloDibsModeRow;
         private bool _soloPicksFirstDibs;
+        private Image _soloManualDibsTick;
 
         private RectTransform _dibsPickRoot;
         private RectTransform _dibsPickGrid;
