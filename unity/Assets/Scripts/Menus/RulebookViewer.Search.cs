@@ -12,7 +12,7 @@ namespace LemonadeWars.Unity
 
         private void BuildSearchColumn()
         {
-            var searchPanel = UiKit.CreatePanel(_root, "Search", new Color(0, 0, 0, 0));
+            var searchPanel = UiKit.CreatePanel(_rulebookContent, "Search", new Color(0, 0, 0, 0));
             searchPanel.GetComponent<Image>().raycastTarget = false;
             searchPanel.anchorMin = searchPanel.anchorMax = BlockCenter;
             searchPanel.pivot = new Vector2(0f, 0.5f);
@@ -22,7 +22,7 @@ namespace LemonadeWars.Unity
             _search = UiKit.CreateInput(searchPanel, "");
             UiKit.Anchor((RectTransform)_search.transform, new Vector2(0f, 0.945f), new Vector2(1f, 1f));
             _search.onValueChanged.AddListener(OnQueryChanged);
-            AddMagnifierToSearchField();
+            UiKit.AddSearchIcon(_search);
 
             var resultsHost = UiKit.CreatePanel(searchPanel, "Results", new Color(0, 0, 0, 0.35f));
             UiKit.Anchor(resultsHost, new Vector2(0f, 0f), new Vector2(1f, 0.928f));
@@ -30,28 +30,6 @@ namespace LemonadeWars.Unity
             var resultLayout = _resultList.GetComponent<VerticalLayoutGroup>();
             resultLayout.spacing = 6;
             resultLayout.padding = new RectOffset(10, 10, 8, 8);
-        }
-
-        /// <summary>The magnifier is the field's label, so no line of chrome is spent saying "search".</summary>
-        private void AddMagnifierToSearchField()
-        {
-            const float glyph = 22f;
-            const float glyphInset = 14f;
-            var magnifier = new GameObject("SearchIcon", typeof(RectTransform), typeof(Image));
-            magnifier.transform.SetParent(_search.transform, false);
-            var magnifierRect = (RectTransform)magnifier.transform;
-            magnifierRect.anchorMin = magnifierRect.anchorMax = new Vector2(0f, 0.5f);
-            magnifierRect.pivot = new Vector2(0f, 0.5f);
-            magnifierRect.sizeDelta = new Vector2(glyph, glyph);
-            magnifierRect.anchoredPosition = new Vector2(glyphInset, 0f);
-            var magnifierImage = magnifier.GetComponent<Image>();
-            magnifierImage.sprite = UiSprites.Magnifier;
-            magnifierImage.color = UiKit.ButtonColor;
-            magnifierImage.raycastTarget = false;
-
-            // Inset the viewport, not the text: the caret rides the viewport.
-            var textArea = (RectTransform)_search.textViewport;
-            textArea.offsetMin = new Vector2(glyphInset + glyph + 10f, textArea.offsetMin.y);
         }
 
         private void OnQueryChanged(string query)

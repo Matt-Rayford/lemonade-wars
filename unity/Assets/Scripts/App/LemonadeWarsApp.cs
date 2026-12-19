@@ -192,11 +192,11 @@ namespace LemonadeWars.Unity
             {
                 return false; // null after an editor domain reload mid-play: nothing to drive
             }
-            if (Input.GetKeyDown(KeyCode.LeftArrow))
+            if (Input.GetKeyDown(KeyCode.LeftArrow) && !_rulebook.IsTyping)
             {
                 _rulebook.Step(-1);
             }
-            if (Input.GetKeyDown(KeyCode.RightArrow))
+            if (Input.GetKeyDown(KeyCode.RightArrow) && !_rulebook.IsTyping)
             {
                 _rulebook.Step(1);
             }

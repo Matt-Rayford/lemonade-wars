@@ -32,7 +32,7 @@ namespace LemonadeWars.Unity
             MenuButton("Host online room", () => OnHost?.Invoke(ServerUrl, DisplayName));
             MenuButton("Join room", ShowJoin);
             MenuButton("My games", () => OnMyGames?.Invoke(ServerUrl, DisplayName));
-            MenuButton("Rulebook", () => OnRulebook?.Invoke());
+            MenuButton("Rulebook & Cards", () => OnRulebook?.Invoke());
             MenuButton("Settings", ShowSettings);
             MenuButton("Quit", QuitApplication);
 

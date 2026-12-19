@@ -160,5 +160,35 @@ namespace LemonadeWars.Unity
             input.text = initial;
             return input;
         }
+
+        /// <summary>Square glyph buttons ("&lt;", "X"): drops CreateButton's label inset.</summary>
+        public static void CenterLabel(Button button)
+        {
+            var text = button.GetComponentInChildren<TMP_Text>();
+            text.alignment = TextAlignmentOptions.Center;
+            Anchor((RectTransform)text.transform, Vector2.zero, Vector2.one);
+        }
+
+        /// <summary>The magnifier is the field's label, so no line of chrome is spent saying "search".</summary>
+        public static void AddSearchIcon(TMP_InputField field)
+        {
+            const float glyphPx = 22f;
+            const float glyphInsetPx = 14f;
+            var magnifier = new GameObject("SearchIcon", typeof(RectTransform), typeof(Image));
+            magnifier.transform.SetParent(field.transform, false);
+            var magnifierRect = (RectTransform)magnifier.transform;
+            magnifierRect.anchorMin = magnifierRect.anchorMax = new Vector2(0f, 0.5f);
+            magnifierRect.pivot = new Vector2(0f, 0.5f);
+            magnifierRect.sizeDelta = new Vector2(glyphPx, glyphPx);
+            magnifierRect.anchoredPosition = new Vector2(glyphInsetPx, 0f);
+            var magnifierImage = magnifier.GetComponent<Image>();
+            magnifierImage.sprite = UiSprites.Magnifier;
+            magnifierImage.color = ButtonColor;
+            magnifierImage.raycastTarget = false;
+
+            // Inset the viewport, not the text: the caret rides the viewport.
+            var textArea = field.textViewport;
+            textArea.offsetMin = new Vector2(glyphInsetPx + glyphPx + 10f, textArea.offsetMin.y);
+        }
     }
 }
