@@ -36,7 +36,9 @@ namespace LemonadeWars.Unity
             {
                 int choice = seconds;
                 bool isSelected = seconds == selectedSeconds;
-                var onPick = isSelected ? (System.Action)null : () => OnSetActionTimer?.Invoke(choice);
+                var onPick = isSelected
+                    ? (System.Action)null
+                    : () => WhenRoomIsOpen(() => OnSetActionTimer?.Invoke(choice));
                 if (seconds == NoActionTimer && InfinityIcon != null)
                 {
                     AddIconChoice(_timerChoiceRow, InfinityIcon, InfinityIconHeightPx, isSelected, onPick);

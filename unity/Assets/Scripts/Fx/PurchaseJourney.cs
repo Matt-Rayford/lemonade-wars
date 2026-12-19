@@ -9,14 +9,20 @@ namespace LemonadeWars.Unity
     /// </summary>
     public sealed class PurchaseJourney : MonoBehaviour
     {
-        public const float TotalSeconds = 1.5f;
         private const float SlideSeconds = 0.3f;
-        private const float ShowcaseUntilSeconds = 1.0f;
+        private const float FlightSeconds = 0.5f;
         /// <summary>Fade through the back half of the flight, so the shrink reads first.</summary>
         private const float FadeStartFraction = 0.5f;
 
         /// <summary>Seconds the card waits on its shelf before sliding (the money arrives first).</summary>
         public float Delay;
+        /// <summary>Seconds the card rests at the showcase to be read: the game's Action Pause.</summary>
+        public float HoldSeconds = 1f;
+
+        /// <summary>From leaving the shelf to vanishing into the bar, the delay aside.</summary>
+        public float TotalSeconds => ShowcaseUntilSeconds + FlightSeconds;
+
+        private float ShowcaseUntilSeconds => SlideSeconds + HoldSeconds;
         public Vector2 Showcase;
         /// <summary>Resolved when the flight begins — the buyer's bar may have re-laid-out.</summary>
         public System.Func<Vector2> Destination;
@@ -64,8 +70,7 @@ namespace LemonadeWars.Unity
                 _to = Destination?.Invoke() ?? Showcase;
                 OnLeaveShowcase?.Invoke();
             }
-            float flight = Mathf.Clamp01(
-                (sinceDelay - ShowcaseUntilSeconds) / (TotalSeconds - ShowcaseUntilSeconds));
+            float flight = Mathf.Clamp01((sinceDelay - ShowcaseUntilSeconds) / FlightSeconds);
             Fly(flight);
             if (flight >= 1f)
             {

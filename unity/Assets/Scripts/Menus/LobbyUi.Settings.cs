@@ -10,6 +10,7 @@ namespace LemonadeWars.Unity
         /// <summary>Taller than its words, which sit on its floor: the air above sets the section apart.</summary>
         private const float SettingsHeadingHeightPx = 46f;
         private const float SettingsDividerHeightPx = 4f;
+        private const float SettingsLabelHeightPx = 24f;
         private const float SettingsRowLabelWidthPx = 110f;
         private static readonly Color SettingsLabelColor = new Color(0.8f, 0.8f, 0.8f);
 
@@ -78,15 +79,16 @@ namespace LemonadeWars.Unity
         }
 
         /// <summary>A section's name in the title's yellow.</summary>
-        private static void AddSettingsHeading(Transform settingsColumn, string words)
+        private static RectTransform AddSettingsHeading(Transform settingsColumn, string words)
         {
             var heading = UiKit.CreateText(settingsColumn, words, SettingsHeadingFontSize,
                 TextAnchor.LowerLeft, UiKit.ButtonColor);
             heading.gameObject.AddComponent<LayoutElement>().minHeight = SettingsHeadingHeightPx;
+            return (RectTransform)heading.transform;
         }
 
         /// <summary>A yellow rule closing a section off from what follows, the same pixels thick wherever it lands.</summary>
-        private static void AddSettingsDivider(Transform settingsColumn)
+        private static RectTransform AddSettingsDivider(Transform settingsColumn)
         {
             var slotGo = new GameObject("Divider", typeof(RectTransform), typeof(LayoutElement),
                 typeof(PixelSnappedRule));
@@ -105,13 +107,14 @@ namespace LemonadeWars.Unity
             var rule = slotGo.GetComponent<PixelSnappedRule>();
             rule.Line = line;
             rule.Thickness = SettingsDividerHeightPx;
+            return (RectTransform)slotGo.transform;
         }
 
         private static TMPro.TMP_Text AddSettingsLabel(Transform settingsColumn, string words)
         {
             var label = UiKit.CreateText(settingsColumn, words, SettingsLabelFontSize,
                 TextAnchor.MiddleLeft, SettingsLabelColor, body: true);
-            label.gameObject.AddComponent<LayoutElement>().minHeight = 24;
+            label.gameObject.AddComponent<LayoutElement>().minHeight = SettingsLabelHeightPx;
             return label;
         }
 

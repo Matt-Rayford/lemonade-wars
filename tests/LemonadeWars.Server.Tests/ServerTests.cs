@@ -195,7 +195,7 @@ public class ServerTests : IClassFixture<WebApplicationFactory<Program>>
     {
         await using var host = await TestClient.ConnectAsync(_factory);
         var room = await host.CreateRoomAsync("Host");
-        Assert.Equal("medium", (string)room["speed"]!);
+        Assert.Equal("slow", (string)room["speed"]!);
 
         await host.SendAsync(new { type = "set_speed", speed = "fast" });
         room = await host.NextOfTypeAsync("room");
@@ -204,6 +204,34 @@ public class ServerTests : IClassFixture<WebApplicationFactory<Program>>
         await host.SendAsync(new { type = "set_speed", speed = "ludicrous" });
         var refused = await host.NextOfTypeAsync("error");
         Assert.Contains("slow, medium, or fast", (string)refused["message"]!);
+    }
+
+    [Fact]
+    public async Task TheHostSetsTheActionPauseAndTheRoomHearsIt()
+    {
+        await using var host = await TestClient.ConnectAsync(_factory);
+        var room = await host.CreateRoomAsync("Host");
+        Assert.Equal(2000, (int)room["actionPauseMs"]!);
+        await using var guest = await TestClient.ConnectAsync(_factory);
+        await guest.JoinRoomAsync((string)room["code"]!, "Guest");
+
+        await host.SendAsync(new { type = "set_action_pause", pauseMs = 2500 });
+        var heardByGuest = await guest.NextAsync(m =>
+            (string?)m["type"] == "room" && (int)m["actionPauseMs"]! == 2500);
+        Assert.Equal(2500, (int)heardByGuest["actionPauseMs"]!);
+
+        await host.SendAsync(new { type = "set_action_pause", pauseMs = 3500 });
+        var refusedLength = await host.NextOfTypeAsync("error");
+        Assert.Contains("0.5 to 3 seconds", (string)refusedLength["message"]!);
+
+        await host.SendAsync(new { type = "set_action_pause", pauseMs = 500 });
+        var shortest = await guest.NextAsync(m =>
+            (string?)m["type"] == "room" && (int)m["actionPauseMs"]! == 500);
+        Assert.Equal(500, (int)shortest["actionPauseMs"]!);
+
+        await guest.SendAsync(new { type = "set_action_pause", pauseMs = 1500 });
+        var refusedGuest = await guest.NextOfTypeAsync("error");
+        Assert.Contains("Only the host", (string)refusedGuest["message"]!);
     }
 
     [Fact]

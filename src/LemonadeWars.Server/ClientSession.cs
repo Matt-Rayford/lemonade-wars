@@ -130,6 +130,10 @@ public sealed class ClientSession
                 await SendErrorIfAnyAsync(room.SetActionTimer(room.SeatIndexOf(_connection),
                     (int?)message["seconds"] ?? -1));
                 break;
+            case MessageType.SetActionPause when room != null:
+                await SendErrorIfAnyAsync(room.SetActionPause(room.SeatIndexOf(_connection),
+                    (int?)message["pauseMs"] ?? -1));
+                break;
             case MessageType.TableSettled when room != null:
                 room.ReportTableSettled(room.SeatIndexOf(_connection),
                     (int?)message["stateVersion"] ?? -1);

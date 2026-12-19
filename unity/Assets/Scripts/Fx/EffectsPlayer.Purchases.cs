@@ -6,10 +6,16 @@ namespace LemonadeWars.Unity
     {
         /// <summary>The height a purchased card or a bill pile shrinks to at a bar: a little under the 82px player bar.</summary>
         private const float PurchaseEndHeight = 60f;
-        /// <summary>How long the viewer's own money sits on the table before fading on its own.</summary>
+        /// <summary>How long money that bought no card sits on the table before fading on its own (a paid market refresh).</summary>
         private const float OwnMoneyHoldSeconds = 0.6f;
         /// <summary>Clear-table pause after the viewer's money has faded, before bots may act.</summary>
         private const float OwnMoneyBreathSeconds = 0.35f;
+
+        /// <summary>
+        /// The game's Action Pause: how long a bought card rests at its buyer's showcase, and how
+        /// long the viewer's own money sits on the table, so everyone has time to see the purchase.
+        /// </summary>
+        public System.Func<float> ActionPauseSeconds = () => 1f;
 
         /// <summary>
         /// Blocking, so back-to-back bot purchases play one at a time. Delivery fires exactly
@@ -46,8 +52,9 @@ namespace LemonadeWars.Unity
             {
                 return;
             }
-            fan.AutoFadeAfterSeconds = OwnMoneyHoldSeconds;
-            _busyUntil = Time.time + BillFan.ArriveSeconds + OwnMoneyHoldSeconds +
+            float holdSeconds = ActionPauseSeconds();
+            fan.AutoFadeAfterSeconds = holdSeconds;
+            _busyUntil = Time.time + BillFan.ArriveSeconds + holdSeconds +
                 BillFan.FadeSeconds + OwnMoneyBreathSeconds;
             _endActive = () =>
             {
@@ -71,6 +78,7 @@ namespace LemonadeWars.Unity
 
             var journey = chip.gameObject.AddComponent<PurchaseJourney>();
             journey.Delay = fan != null ? BillFan.ArriveSeconds : 0f;
+            journey.HoldSeconds = ActionPauseSeconds();
             journey.Showcase = showcase;
             journey.EndScale = PurchaseEndHeight / ShelfCardHeight;
             journey.Destination = () => PurchaseDestination(purchase.BuyerId, journey.Showcase);
@@ -84,7 +92,7 @@ namespace LemonadeWars.Unity
             };
             journey.OnDone = () => { };
 
-            _busyUntil = Time.time + journey.Delay + PurchaseJourney.TotalSeconds;
+            _busyUntil = Time.time + journey.Delay + journey.TotalSeconds;
             _endActive = () =>
             {
                 if (chip != null)

@@ -34,6 +34,7 @@ public sealed partial class Room
             string[] names = room.RestoreSeats(header);
             // Logs from before the action timer belong to games that started without one.
             room.ActionTimerSeconds = (int?)header["actionTimerSeconds"] ?? NoActionTimer;
+            room.ActionPauseMs = (int?)header["actionPauseMs"] ?? ActionPauseLimits.BeforeTheSettingMs;
             // Only a hand-picked row is logged; a dealt one comes back out of the seed.
             var handPickedFirstDibs = (header["firstDibs"] as JArray)?.Select(id => (string)id!).ToList();
             if (handPickedFirstDibs != null)
@@ -104,6 +105,7 @@ public sealed partial class Room
             ["players"] = new JArray(_seats.Select(s => s.PlayerId ?? "")),
             ["botLevels"] = new JArray(_seats.Select(s => s.BotLevel)),
             ["actionTimerSeconds"] = ActionTimerSeconds,
+            ["actionPauseMs"] = ActionPauseMs,
         };
         if (FirstDibsMode == FirstDibsModes.Manual)
         {
@@ -111,6 +113,36 @@ public sealed partial class Room
         }
         var header = new JObject { ["header"] = fields };
         AppendLine(header.ToString(Newtonsoft.Json.Formatting.None));
+    }
+
+    /// <summary>
+    /// Run with _sync held. A setting changed after the game began is written back into the
+    /// log's first line: every later line is an action to replay, so it cannot go anywhere else.
+    /// </summary>
+    private void PersistHeaderField(string name, JToken value)
+    {
+        if (_storePath == null)
+        {
+            return;
+        }
+        try
+        {
+            var lines = File.ReadAllLines(_storePath);
+            if (lines.Length == 0 || !(JObject.Parse(lines[0])["header"] is JObject fields))
+            {
+                return;
+            }
+            fields[name] = value;
+            lines[0] = new JObject { ["header"] = fields }.ToString(Newtonsoft.Json.Formatting.None);
+            // Written beside the log and swapped in, so a crash mid-write cannot leave half a log.
+            string rewritten = _storePath + ".rewrite";
+            File.WriteAllLines(rewritten, lines);
+            File.Move(rewritten, _storePath, overwrite: true);
+        }
+        catch (Exception e) when (e is IOException || e is Newtonsoft.Json.JsonException)
+        {
+            // Persistence is best-effort: the setting still holds for as long as this server runs.
+        }
     }
 
     private void PersistAction(GameAction action)

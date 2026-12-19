@@ -9,21 +9,34 @@ namespace LemonadeWars.Server;
 public sealed partial class Room
 {
     private const int MaxBotSteps = 20000;
-    /// <summary>
-    /// How long clients spend showing a die (tumble, settle, hold). The server cannot see
-    /// the animation, so bots hold this long after any roll before the next turn starts.
-    /// </summary>
-    private const int RollTheatreMs = 2800;
-    /// <summary>Per earner: the client's bill pile (0.25s in, 0.6s hold, 0.5s to the bar, 0.5s breath).</summary>
-    private const int EarningsTheatreMs = 1850;
-
     /// <summary>Seats already alerted for their current wait: one nudge per turn edge.</summary>
     private readonly HashSet<int> _alertedSeats = new();
     private bool _botPumpActive;
-    private DateTime _rollTheatreUntil = DateTime.MinValue;
 
-    /// <summary>0 means instant bots (tests), which also skips the roll theatre hold.</summary>
-    private int BotDelayMs => _botDelayOverrideMs >= 0 ? _botDelayOverrideMs : _botDelayMs;
+    /// <summary>
+    /// The pause between bot actions at the room's speed; the server's own setting is the medium
+    /// pace. A server set to 0 has instant bots at every speed (tests), which also skips the roll
+    /// theatre hold.
+    /// </summary>
+    private int BotDelayMs
+    {
+        get
+        {
+            if (_botDelayMs <= 0)
+            {
+                return 0;
+            }
+            switch (BotSpeed)
+            {
+                case "slow":
+                    return SlowBotDelayMs;
+                case "fast":
+                    return FastBotDelayMs;
+                default:
+                    return _botDelayMs;
+            }
+        }
+    }
 
     /// <summary>For rehydrated rooms, where a bot may have been mid-turn when the server died.</summary>
     public void PumpBots() => RunDetached(EnsureBotPumpAsync(), "bot pump");
@@ -99,7 +112,7 @@ public sealed partial class Room
         {
             for (int steps = 0; steps < MaxBotSteps; steps++)
             {
-                TimeSpan theatreLeft = RollTheatreRemaining();
+                TimeSpan theatreLeft = TheatreRemaining();
                 if (theatreLeft > TimeSpan.Zero)
                 {
                     await Task.Delay(theatreLeft);
@@ -136,14 +149,6 @@ public sealed partial class Room
             }
             _botPumpActive = true;
             return true;
-        }
-    }
-
-    private TimeSpan RollTheatreRemaining()
-    {
-        lock (_sync)
-        {
-            return _rollTheatreUntil - DateTime.UtcNow;
         }
     }
 
@@ -198,7 +203,7 @@ public sealed partial class Room
     /// <param name="actorSeat">The human whose action this broadcast reports, if any: their action timer starts over.</param>
     private QueuedBroadcast QueueGameBroadcast(IReadOnlyList<GameEvent> events, int actorSeat = NoActor)
     {
-        HoldBotsForRollTheatre(events);
+        HoldBotsForTheatre(events);
         var acting = _game!.ActingPlayers();
         var alerts = CollectTurnAlerts(acting);
         var outbox = BuildSeatUpdates(_game, events, acting);
@@ -222,45 +227,6 @@ public sealed partial class Room
     }
 
     // ---- QueueGameBroadcast steps, all run with _sync held
-
-    private void HoldBotsForRollTheatre(IReadOnlyList<GameEvent> events)
-    {
-        if (BotDelayMs <= 0)
-        {
-            return;
-        }
-        // The client plays each die, then one bill pile per earner on it, one at a time. A burst can
-        // hold more than one roll (the turn's sale, then a Trade Winds roll): each gets its own time,
-        // or the next player's bot acts while the last die is still in the air.
-        int dice = 0;
-        int piles = 0;
-        var earnersOnThisDie = new HashSet<int>();
-        foreach (var gameEvent in events)
-        {
-            switch (gameEvent)
-            {
-                case SaleRolled _:
-                case DieRerolled _:
-                case RollModified _:
-                    dice++;
-                    piles += earnersOnThisDie.Count;
-                    earnersOnThisDie.Clear();
-                    break;
-                case StandSold sold:
-                    earnersOnThisDie.Add(sold.PlayerId);
-                    break;
-                case MoneyChanged money when money.Amount > 0:
-                    earnersOnThisDie.Add(money.PlayerId);
-                    break;
-            }
-        }
-        if (dice == 0)
-        {
-            return;
-        }
-        piles += earnersOnThisDie.Count;
-        _rollTheatreUntil = DateTime.UtcNow.AddMilliseconds(dice * RollTheatreMs + piles * EarningsTheatreMs);
-    }
 
     /// <summary>
     /// Rising-edge: a human seat that is newly awaited AND away from the table gets one nudge.
@@ -324,6 +290,7 @@ public sealed partial class Room
                 Speed = BotSpeed,
                 ActionTimerSeconds = ActionTimerSeconds,
                 FirstDibsMode = FirstDibsMode,
+                ActionPauseMs = ActionPauseMs,
                 Seats = seats.Select(s => new SeatInfo
                 {
                     Seat = s.Index,

@@ -13,8 +13,6 @@ namespace LemonadeWars.Unity
     {
         private const float ResponseTurnDegrees = 25f;
         private const float ResponseScatterPx = 14f;
-        /// <summary>After a reaction lands, the table holds this long so everyone sees it before the next move.</summary>
-        private const float ReactionBreathSeconds = 0.75f;
         /// <summary>Fanned cards step this much of a card width apart: the badge and the left strip of each stay visible.</summary>
         private const float SpreadStepFraction = 0.7f;
         private const float SpreadSeconds = 0.18f;
@@ -68,7 +66,8 @@ namespace LemonadeWars.Unity
                 DefId = defId,
                 TurnDegrees = turnDegrees,
             });
-            _slapUntil = Time.time + SlapMotion.SlapSeconds + ReactionBreathSeconds;
+            // The table holds so everyone sees the reaction before the next move.
+            _slapUntil = Time.time + SlapMotion.SlapSeconds + PauseSeconds();
             return true;
         }
 

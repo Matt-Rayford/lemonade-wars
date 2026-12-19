@@ -53,6 +53,13 @@ public class PersistenceTests
                     submitted++;
                 }
             }
+            // A setting the host changes mid-game has to come back with the game too.
+            await host.SendAsync(new { type = "set_action_pause", pauseMs = 3000 });
+            JObject heard;
+            do
+            {
+                heard = await host.NextOfTypeAsync("room");
+            } while ((int)heard["actionPauseMs"]! != 3000);
             await host.DisposeAsync();
         }
 
@@ -66,6 +73,7 @@ public class PersistenceTests
             var room = await reconnected.NextOfTypeAsync("room");
             Assert.True((bool)room["started"]!);
             Assert.Equal(0, (int)room["yourSeat"]!);
+            Assert.Equal(3000, (int)room["actionPauseMs"]!);
 
             var update = await reconnected.NextOfTypeAsync("update");
             var players = (JArray)update["view"]!["players"]!;

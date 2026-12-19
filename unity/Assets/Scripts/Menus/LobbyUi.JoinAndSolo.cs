@@ -85,6 +85,7 @@ namespace LemonadeWars.Unity
                 _soloPicksFirstDibs = !_soloPicksFirstDibs;
                 _soloManualDibsTick.enabled = _soloPicksFirstDibs;
             });
+            BuildSoloActionPause(soloColumn);
             _soloRoot.gameObject.SetActive(false);
         }
 
@@ -93,6 +94,7 @@ namespace LemonadeWars.Unity
             ActivateOnly(_soloRoot);
             RefreshSoloSeats();
             _soloManualDibsTick.enabled = _soloPicksFirstDibs;
+            ShowSoloActionPause();
         }
 
         private void StartSoloOrPickFirstDibs()

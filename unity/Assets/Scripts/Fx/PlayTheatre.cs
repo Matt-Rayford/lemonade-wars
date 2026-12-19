@@ -18,7 +18,7 @@ namespace LemonadeWars.Unity
 
         private const float ArriveSeconds = 0.3f;
         private const float ReflectCrossSeconds = 0.6f;
-        private const float MinHoldSeconds = 1.0f;
+        private const float DefaultPauseSeconds = 1.0f;
         private const float DepartSeconds = 0.5f;
         private const float FadeSeconds = 0.4f;
         private const float CardWidth = 154f;
@@ -26,6 +26,12 @@ namespace LemonadeWars.Unity
         /// <summary>Height on arrival at the victim's bar: a little under the 82px bar.</summary>
         private const float EndHeight = 60f;
         private const float LootGapPx = 18f;
+
+        /// <summary>
+        /// The game's Action Pause: how long a card rests once it has arrived in the action zone,
+        /// a reaction has landed on it, or a reflected attack has reached its new owner.
+        /// </summary>
+        public System.Func<float> PauseSeconds = () => DefaultPauseSeconds;
 
         private readonly RectTransform _layer;
         private readonly RectTransform _arrowHost;
@@ -149,7 +155,7 @@ namespace LemonadeWars.Unity
             _arriveSeconds = ArriveSeconds;
             _phase = Phase.Arriving;
             _phaseStart = Time.time;
-            _holdUntil = Time.time + MinHoldSeconds;
+            _holdUntil = Time.time + PauseSeconds();
             _targetArrowDrawn = false;
             _wasBusy = true;
         }
@@ -337,7 +343,7 @@ namespace LemonadeWars.Unity
             _from = _chip.anchoredPosition;
             _showcase = Local(newShowcase.Value);
             _arriveSeconds = ReflectCrossSeconds;
-            _holdUntil = Time.time + ReflectCrossSeconds + MinHoldSeconds;
+            _holdUntil = Time.time + ReflectCrossSeconds + PauseSeconds();
             EnterPhase(Phase.Arriving);
         }
 

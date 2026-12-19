@@ -121,6 +121,7 @@ namespace LemonadeWars.Unity
             Send(new { type = "set_bot_level", seat, level });
         public void SetSpeed(string speed) => Send(new { type = "set_speed", speed });
         public void SetActionTimer(int seconds) => Send(new { type = "set_action_timer", seconds });
+        public void SetActionPause(int pauseMs) => Send(new { type = "set_action_pause", pauseMs });
         public void SetFirstDibsMode(string mode) => Send(new { type = "set_first_dibs_mode", mode });
         public void SetReady(bool ready) => Send(new { type = "ready", ready });
         /// <param name="firstDibs">The host's hand-picked First Dibs row, for a room on manual; null otherwise.</param>
@@ -240,6 +241,7 @@ namespace LemonadeWars.Unity
             Room.Speed = room.Speed;
             Room.ActionTimerSeconds = room.ActionTimerSeconds;
             Room.FirstDibsMode = room.FirstDibsMode;
+            Room.ActionPauseMs = room.ActionPauseMs;
             Room.Seats = room.Seats;
             Revision++;
             RoomChanged?.Invoke();

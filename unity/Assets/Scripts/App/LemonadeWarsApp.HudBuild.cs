@@ -148,6 +148,7 @@ namespace LemonadeWars.Unity
             _lobby.OnRemoveBotSeat = seat => _remote?.RemoveBot(seat);
             _lobby.OnSetBotLevel = (seat, level) => _remote?.SetBotLevel(seat, level);
             _lobby.OnSetActionTimer = seconds => _remote?.SetActionTimer(seconds);
+            _lobby.OnSetActionPause = pauseMs => _remote?.SetActionPause(pauseMs);
             _lobby.OnStart = StartOnlineGame;
             _lobby.OnReadyToggle = ready => _remote?.SetReady(ready);
             _lobby.OnLeave = () => BackToMenu("");
@@ -168,6 +169,7 @@ namespace LemonadeWars.Unity
                 _preview,
                 _grabIcon,
                 NameOf);
+            _playTheatre.PauseSeconds = ActionPauseSeconds;
             _playTheatre.OnIdle = ReopenHeldModals;
             // A reaction dragged out of the hand is dropped on the play it answers. With nothing
             // staged (a roll's window, a theft's) there is no card to aim for: anywhere off the hand will do.
@@ -185,6 +187,7 @@ namespace LemonadeWars.Unity
                 playerId => _table.PlayerCashWorld(playerId),
                 buyerId => _table.PurchaseShowcaseWorld(buyerId));
             _fx.OnFinished = ReopenHeldModals;
+            _fx.ActionPauseSeconds = ActionPauseSeconds;
             _fx.GrabIcon = _grabIcon;
             // A contested purchase's bills land at the showcase under its staged card.
             _playTheatre.DrawAbove(_fx.Layer);
@@ -245,6 +248,8 @@ namespace LemonadeWars.Unity
             _pause.HasBots = () => _screen == Screen.Game &&
                 (_session is LocalGameSession ||
                  (_remote != null && _remote.Room.Seats.Any(s => s.IsBot)));
+            _pause.ActionPauseMs = ChangeableActionPauseMs;
+            _pause.OnSetActionPause = SetActionPauseMidGame;
             _lobby.OnRulebook = () => _rulebook.Open();
         }
     }

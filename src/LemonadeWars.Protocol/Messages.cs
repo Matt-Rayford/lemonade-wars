@@ -15,6 +15,7 @@ namespace LemonadeWars.Protocol
         public const string SetBotLevel = "set_bot_level";
         public const string SetSpeed = "set_speed";
         public const string SetActionTimer = "set_action_timer";
+        public const string SetActionPause = "set_action_pause";
         public const string SetFirstDibsMode = "set_first_dibs_mode";
         public const string Ready = "ready";
         public const string StartGame = "start_game";
@@ -57,6 +58,21 @@ namespace LemonadeWars.Protocol
     }
 
     /// <summary>Sent on every lobby change and on (re)join.</summary>
+    /// <summary>The Action Pause a game may be set to, shared so the lobby offers exactly what the server accepts.</summary>
+    public static class ActionPauseLimits
+    {
+        public const int MinMs = 500;
+        public const int MaxMs = 3000;
+        public const int StepMs = 500;
+        /// <summary>What a new game opens at.</summary>
+        public const int DefaultMs = 2000;
+        /// <summary>What every game ran at before the setting existed: a room or a server that does not state one means this.</summary>
+        public const int BeforeTheSettingMs = 1000;
+
+        public static bool IsOffered(int pauseMs) =>
+            pauseMs >= MinMs && pauseMs <= MaxMs && (pauseMs - MinMs) % StepMs == 0;
+    }
+
     public sealed class RoomMessage
     {
         public string Type { get; set; } = MessageType.Room;
@@ -66,11 +82,13 @@ namespace LemonadeWars.Protocol
         public string Token { get; set; } = "";
         public bool Started { get; set; }
         /// <summary>Bot pacing: "slow" / "medium" / "fast".</summary>
-        public string Speed { get; set; } = "medium";
+        public string Speed { get; set; } = "slow";
         /// <summary>Seconds an awaited player has before the table acts for them; 0 = no limit.</summary>
         public int ActionTimerSeconds { get; set; }
         /// <summary>A <see cref="FirstDibsModes"/> value.</summary>
         public string FirstDibsMode { get; set; } = FirstDibsModes.Random;
+        /// <summary>How long a played card rests in the action zone before the table moves on; see <see cref="ActionPauseLimits"/>.</summary>
+        public int ActionPauseMs { get; set; } = ActionPauseLimits.BeforeTheSettingMs;
         public List<SeatInfo> Seats { get; set; } = new List<SeatInfo>();
     }
 
