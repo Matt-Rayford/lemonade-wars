@@ -29,11 +29,11 @@ namespace LemonadeWars.Unity
                 var texture = view.SupplyTopShapes.TryGetValue(type.Id, out var shape)
                     ? _art.Stand(type.Id, shape)
                     : _art.Stand(type.Id);
-
-                int? nextStandPrice = view.SupplyPrices.TryGetValue(type.Id, out int nextStandPrice)
+\
+                int? price = view.SupplyPrices.TryGetValue(type.Id, out int nextStandPrice)
                     ? nextStandPrice
                     : (int?)null;
-                BuildSupplyCell(type.Id, texture, nextStandPrice);
+                BuildSupplyCell(type.Id, texture, price);
             }
 
             if (view.NextBraggingRightsPrice is int braggingPrice)
