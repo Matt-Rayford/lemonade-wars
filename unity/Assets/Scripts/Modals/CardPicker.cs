@@ -14,6 +14,10 @@ namespace LemonadeWars.Unity
     {
         private const float LiftHeight = 30f;
         private const float Spacing = 18f;
+        /// <summary>A picked card's slot is taller than the card: the room it rises into, and a hair more.</summary>
+        private const float SlotHeadroomPx = LiftHeight + 2f;
+        private const float TitleHeightPx = 56f;
+        private const float TitleGapPx = 2f;
         private const float CardAspect = 0.714f; // width / height of the card art
         private const float ContextSideInsetPx = 24f;
         /// <summary>The outer fraction of the context band, on each side, that scrolls it on hover.</summary>
@@ -67,8 +71,6 @@ namespace LemonadeWars.Unity
 
             _title = UiKit.CreateText(_root, "", 40,
                 TextAnchor.MiddleCenter, new Color(1f, 0.95f, 0.75f));
-            UiKit.Anchor((RectTransform)_title.transform,
-                new Vector2(0.05f, 0.88f), new Vector2(0.95f, 0.985f));
             UiKit.AddTextShadow(_title);
 
             BuildPickRow();
@@ -97,6 +99,7 @@ namespace LemonadeWars.Unity
             ShowContextBand(context, contextLabel);
 
             var (cardWidth, cardHeight) = FitCardSize(textures.Count);
+            PlaceTitleOverRow(cardHeight);
             for (int i = 0; i < textures.Count; i++)
             {
                 _slots.Add(BuildSlot(i, textures[i], cardWidth, cardHeight));
@@ -147,6 +150,22 @@ namespace LemonadeWars.Unity
             _contextScroll = Mathf.Clamp(
                 _contextScroll + velocity * ContextScrollPxPerSecond * Time.deltaTime, 0f, overflow);
             ApplyContextScroll();
+        }
+
+        /// <summary>
+        /// The title sits just over the cards, wherever their size puts their tops: the row is centred
+        /// in its band, so a title pinned to the screen's top would float far above a short row.
+        /// </summary>
+        private void PlaceTitleOverRow(float cardHeight)
+        {
+            float rowCentre = (_rowHost.anchorMin.y + _rowHost.anchorMax.y) / 2f;
+            float slotHeight = cardHeight + SlotHeadroomPx;
+            var title = (RectTransform)_title.transform;
+            title.anchorMin = new Vector2(0.05f, rowCentre);
+            title.anchorMax = new Vector2(0.95f, rowCentre);
+            title.pivot = new Vector2(0.5f, 0f);
+            title.sizeDelta = new Vector2(0f, TitleHeightPx);
+            title.anchoredPosition = new Vector2(0f, slotHeight / 2f + TitleGapPx);
         }
 
         // ------------------------------------------------------------ chrome
@@ -316,7 +335,7 @@ namespace LemonadeWars.Unity
             cell.transform.SetParent(_row, false);
             var layoutElement = cell.GetComponent<LayoutElement>();
             layoutElement.preferredWidth = width + 8;
-            layoutElement.preferredHeight = height + LiftHeight + 6;
+            layoutElement.preferredHeight = height + SlotHeadroomPx;
             layoutElement.flexibleWidth = 0;
             layoutElement.flexibleHeight = 0;
 

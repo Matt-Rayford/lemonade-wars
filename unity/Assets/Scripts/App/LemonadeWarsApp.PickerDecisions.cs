@@ -55,7 +55,7 @@ namespace LemonadeWars.Unity
         private void ShowLemonLordPicker()
         {
             var dealt = View.LemonLordDealt.ToList();
-            _picker.Show($"Keep {_db.Config.LemonLordKept} secret Lemon Lord titles",
+            _picker.Show($"Keep {_db.Config.LemonLordKept} Lemon Lords (Hidden VPs for End of Game)",
                 dealt.Select(id => _art.Title(id)).ToList(),
                 _db.Config.LemonLordKept,
                 picked => Submit(new ChooseLemonLords
@@ -63,9 +63,8 @@ namespace LemonadeWars.Unity
                     KeepTitleIds = picked.Select(i => dealt[i]).ToList(),
                 }),
                 preview: false, // three near-full-size cards need no magnifier
-                // The First Dibs on offer steer which lords are worth keeping.
                 context: View.FirstDibsRow.Select(id => _art.Title(id)).ToList(),
-                contextLabel: "FIRST DIBS CARDS");
+                contextLabel: "First Dibs (Can be claim by a single player once)");
         }
 
         /// <summary>Restricted to the cards just drawn, and phrased positively: pick what you KEEP.</summary>
