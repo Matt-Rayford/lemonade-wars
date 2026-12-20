@@ -13,6 +13,8 @@ namespace LemonadeWars.Unity
         /// <summary>Stand type id: pick it up, then click to place.</summary>
         public System.Action<string> OnSupplyDoubleClick;
 
+        private const float PriceChipHeightPx = 30f;
+
         public System.Func<bool> CanBuyBragging;
         public System.Action OnBraggingDoubleClick;
 
@@ -27,7 +29,11 @@ namespace LemonadeWars.Unity
                 var texture = view.SupplyTopShapes.TryGetValue(type.Id, out var shape)
                     ? _art.Stand(type.Id, shape)
                     : _art.Stand(type.Id);
-                BuildSupplyCell(type.Id, texture);
+
+                int? nextStandPrice = view.SupplyPrices.TryGetValue(type.Id, out int nextStandPrice)
+                    ? nextStandPrice
+                    : (int?)null;
+                BuildSupplyCell(type.Id, texture, nextStandPrice);
             }
 
             if (view.NextBraggingRightsPrice is int braggingPrice)
@@ -39,10 +45,14 @@ namespace LemonadeWars.Unity
             }
         }
 
-        private void BuildSupplyCell(string standTypeId, Texture2D texture)
+        private void BuildSupplyCell(string standTypeId, Texture2D texture, int? price)
         {
             var cell = AddShelfCell("SupplyCell", ShelfCardWidthPx);
             var card = AddShelfCard(cell, texture);
+            if (price is int dollars)
+            {
+                AddPriceChip(card.Frame, dollars);
+            }
 
             _preview.Attach(card.Image.gameObject, texture);
             var drag = AddShelfDragSource(card.Image, DragKind.SupplyStand, texture,
@@ -68,6 +78,20 @@ namespace LemonadeWars.Unity
             _supplyGlows[standTypeId] = (card.GlowOuter, card.GlowInner);
         }
 
+        /// <summary>
+        /// What the card costs the viewer, across its bottom edge. In the button palette, so the
+        /// price pops off the dark table; click-transparent like the count chips.
+        /// </summary>
+        private static void AddPriceChip(RectTransform cardFrame, int price)
+        {
+            var (chip, _) = BuildBottomChip(cardFrame, "PriceChip", PriceChipHeightPx, UiKit.ButtonColor);
+            chip.GetComponent<Image>().raycastTarget = false;
+            var chipText = UiKit.CreateText(chip, $"${price}", 16,
+                TextAnchor.MiddleCenter, UiKit.ButtonTextColor, body: true);
+            chipText.raycastTarget = false;
+            UiKit.Anchor((RectTransform)chipText.transform, Vector2.zero, Vector2.one);
+        }
+
         private void BuildBraggingCell(int price, Texture2D texture)
         {
             var cell = AddShelfCell("BraggingCell", ShelfCardWidthPx);
@@ -76,14 +100,7 @@ namespace LemonadeWars.Unity
             var card = AddShelfCard(cell, texture);
             _preview.Attach(card.Image.gameObject, texture);
 
-            // In the button palette, so the price pops off the dark table; click-transparent
-            // like the count chips.
-            var (chip, _) = BuildBottomChip(card.Frame, "PriceChip", 30f, UiKit.ButtonColor);
-            chip.GetComponent<Image>().raycastTarget = false;
-            var chipText = UiKit.CreateText(chip, $"${price}", 16,
-                TextAnchor.MiddleCenter, UiKit.ButtonTextColor, body: true);
-            chipText.raycastTarget = false;
-            UiKit.Anchor((RectTransform)chipText.transform, Vector2.zero, Vector2.one);
+            AddPriceChip(card.Frame, price);
 
             var drag = AddShelfDragSource(card.Image, DragKind.BraggingRights, texture,
                 card.GlowOuter, card.GlowInner);
