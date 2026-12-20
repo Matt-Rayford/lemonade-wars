@@ -29,7 +29,7 @@ namespace LemonadeWars.Unity
                 var texture = view.SupplyTopShapes.TryGetValue(type.Id, out var shape)
                     ? _art.Stand(type.Id, shape)
                     : _art.Stand(type.Id);
-\
+
                 int? price = view.SupplyPrices.TryGetValue(type.Id, out int nextStandPrice)
                     ? nextStandPrice
                     : (int?)null;
