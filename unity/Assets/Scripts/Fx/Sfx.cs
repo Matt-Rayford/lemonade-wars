@@ -20,6 +20,8 @@ namespace LemonadeWars.Unity
         public const string YourTurn = "your-turn-notification";
         public const string SaleRoll = "sale-roll";
         public const string RefreshMarket = "refresh-black-market";
+        public const string LemonLordDraw = "lemon-lord-draw";
+        public const string CardPlay = "card-play";
         public const string PageTurn = "page-turn";
 
         /// <summary>The spoken pace for a bot-speed setting ("slow"/"medium"/"fast").</summary>
@@ -65,15 +67,28 @@ namespace LemonadeWars.Unity
             {
                 _source = CreateChannel("Sfx");
             }
-            if (!Clips.TryGetValue(name, out var clip))
-            {
-                Clips[name] = clip = Resources.Load<AudioClip>("sounds/" + name);
-            }
+            var clip = ClipOf(name);
             if (clip != null)
             {
                 EnsureLoaded(clip);
                 _source.PlayOneShot(clip, volume);
             }
+        }
+
+        /// <summary>How long a sound runs, for motion timed to it; 0 when the build has no such sound.</summary>
+        public static float SoundDurationSeconds(string name)
+        {
+            var clip = ClipOf(name);
+            return clip != null ? clip.length : 0f;
+        }
+
+        private static AudioClip ClipOf(string name)
+        {
+            if (!Clips.TryGetValue(name, out var clip))
+            {
+                Clips[name] = clip = Resources.Load<AudioClip>("sounds/" + name);
+            }
+            return clip;
         }
 
         /// <summary>

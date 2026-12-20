@@ -64,7 +64,9 @@ namespace LemonadeWars.Unity
                 }),
                 preview: false, // three near-full-size cards need no magnifier
                 context: View.FirstDibsRow.Select(id => _art.Title(id)).ToList(),
-                contextLabel: "First Dibs (Can be claim by a single player once)");
+                contextLabel: "First Dibs (Can be claimed by a single player once)",
+                dealInSound: Sfx.LemonLordDraw,
+                contextDealInSound: Sfx.CardPlay);
         }
 
         /// <summary>Restricted to the cards just drawn, and phrased positively: pick what you KEEP.</summary>

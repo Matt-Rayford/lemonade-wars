@@ -18,6 +18,12 @@ namespace LemonadeWars.Unity
         private const float SlotHeadroomPx = LiftHeight + 2f;
         private const float TitleHeightPx = 56f;
         private const float TitleGapPx = 2f;
+        /// <summary>How long a deal-in takes when its sound is missing from the build.</summary>
+        private const float SilentDealInSeconds = 1f;
+        /// <summary>The same for the context cards, whose sound plays once for each card.</summary>
+        private const float SilentContextCardSeconds = 0.2f;
+        /// <summary>After the last pick lands, this long before the context cards follow.</summary>
+        private const float ContextDealDelaySeconds = 0.5f;
         private const float CardAspect = 0.714f; // width / height of the card art
         private const float ContextSideInsetPx = 24f;
         /// <summary>The outer fraction of the context band, on each side, that scrolls it on hover.</summary>
@@ -30,6 +36,8 @@ namespace LemonadeWars.Unity
         {
             public int Index;
             public RectTransform Lift;
+            /// <summary>The card itself, inside its lift: what is dealt in.</summary>
+            public RectTransform Card;
             public GameObject GlowInner;
             public GameObject GlowOuter;
             public bool Selected;
@@ -53,6 +61,8 @@ namespace LemonadeWars.Unity
         // Lemon Lord choice): read-only cards, edge-hover scrolled when they overflow.
         private RectTransform _contextHost;
         private RectTransform _contextRow;
+        /// <summary>The context cards' art, in row order, for dealing them in.</summary>
+        private readonly List<RectTransform> _contextCards = new List<RectTransform>();
         private RectMask2D _contextMask;
         private TMP_Text _contextLabel;
         private float _contextScroll;
@@ -86,10 +96,12 @@ namespace LemonadeWars.Unity
         /// </summary>
         public void Show(string title, IReadOnlyList<Texture2D> textures, int requiredCount,
             System.Action<List<int>> onAccept, bool preview = true,
-            IReadOnlyList<Texture2D> context = null, string contextLabel = null)
+            IReadOnlyList<Texture2D> context = null, string contextLabel = null, string dealInSound = null,
+            string contextDealInSound = null)
         {
             IsOpen = true;
             _title.text = title;
+            _title.gameObject.SetActive(true); // a deal-in hides it again until its first card moves
             _requiredCount = requiredCount;
             _onAccept = onAccept;
             _previewEnabled = preview;
@@ -103,6 +115,11 @@ namespace LemonadeWars.Unity
             for (int i = 0; i < textures.Count; i++)
             {
                 _slots.Add(BuildSlot(i, textures[i], cardWidth, cardHeight));
+            }
+            float picksDealtAfterSeconds = dealInSound != null ? DealCardsInFromTheLeft(dealInSound) : 0f;
+            if (contextDealInSound != null && _contextCards.Count > 0)
+            {
+                DealContextInFromTheLeft(contextDealInSound, picksDealtAfterSeconds + ContextDealDelaySeconds);
             }
             RefreshAccept();
 
@@ -261,6 +278,7 @@ namespace LemonadeWars.Unity
             UiKit.Anchor(_rowHost,
                 new Vector2(0.02f, hasContext ? 0.42f : 0.15f), new Vector2(0.98f, 0.88f));
             UiKit.Clear(_contextRow);
+            _contextCards.Clear();
             _contextScroll = 0f;
             if (hasContext)
             {
@@ -268,6 +286,8 @@ namespace LemonadeWars.Unity
                 foreach (var texture in context)
                 {
                     var image = UiKit.CreateCardImage(_contextRow, texture, 188f, 263f);
+                    // The art, not its frame: the row's layout holds the frame where it is.
+                    _contextCards.Add((RectTransform)image.transform);
                     // Small reference cards: the magnify preview is how you READ them.
                     _preview.Attach(image.gameObject, texture);
                 }
@@ -328,6 +348,74 @@ namespace LemonadeWars.Unity
             return (width, height);
         }
 
+        /// <summary>
+        /// The cards arrive from off the left of the screen, one at a time and left to right, the
+        /// last landing as the sound ends: each card's slide is its share of the sound's length.
+        /// The title waits for the first of them.
+        /// </summary>
+        /// <returns>How long the deal takes.</returns>
+        private float DealCardsInFromTheLeft(string sound)
+        {
+            float totalSeconds = Sfx.SoundDurationSeconds(sound);
+            if (totalSeconds <= 0f)
+            {
+                totalSeconds = SilentDealInSeconds;
+            }
+            float secondsPerCard = totalSeconds / Mathf.Max(1, _slots.Count);
+            var offScreen = OffScreenToTheLeft();
+            _title.gameObject.SetActive(false);
+            for (int i = 0; i < _slots.Count; i++)
+            {
+                bool isFirst = i == 0;
+                // The sound and the title come as the first card moves, not as the picker is asked
+                // for: it appears a frame later.
+                CardDealIn.Begin(_slots[i].Card, offScreen, waitSeconds: i * secondsPerCard,
+                    slideSeconds: secondsPerCard, onSetOff: isFirst ? AnnounceDeal(sound) : null);
+            }
+            return totalSeconds;
+        }
+
+        private System.Action AnnounceDeal(string sound) => () =>
+        {
+            Sfx.Play(sound);
+            _title.gameObject.SetActive(true);
+        };
+
+        /// <summary>
+        /// The context cards follow the same way, however many there are: each plays the sound as
+        /// it sets off and takes the sound's length to arrive. Their label waits for the first of them.
+        /// </summary>
+        private void DealContextInFromTheLeft(string sound, float afterSeconds)
+        {
+            float secondsPerCard = Sfx.SoundDurationSeconds(sound);
+            if (secondsPerCard <= 0f)
+            {
+                secondsPerCard = SilentContextCardSeconds;
+            }
+            var offScreen = OffScreenToTheLeft();
+            _contextLabel.gameObject.SetActive(false);
+            for (int i = 0; i < _contextCards.Count; i++)
+            {
+                bool isFirst = i == 0;
+                CardDealIn.Begin(_contextCards[i], offScreen, waitSeconds: afterSeconds + i * secondsPerCard,
+                    slideSeconds: secondsPerCard, onSetOff: () =>
+                    {
+                        Sfx.Play(sound);
+                        if (isFirst)
+                        {
+                            _contextLabel.gameObject.SetActive(true);
+                        }
+                    });
+            }
+        }
+
+        /// <summary>A full screen to the left of where it rests puts even the leftmost card out of sight.</summary>
+        private Vector2 OffScreenToTheLeft()
+        {
+            float screenWidth = _root.rect.width > 10 ? _root.rect.width : 1920f;
+            return new Vector2(-screenWidth, 0f);
+        }
+
         private Slot BuildSlot(int index, Texture2D texture, float width, float height)
         {
             // Layout-controlled cell with headroom for the lift.
@@ -364,6 +452,7 @@ namespace LemonadeWars.Unity
             {
                 Index = index,
                 Lift = lift,
+                Card = frame,
                 GlowInner = glowInner,
                 GlowOuter = glowOuter,
             };
@@ -377,6 +466,10 @@ namespace LemonadeWars.Unity
 
         private void Toggle(Slot slot)
         {
+            if (slot.Card.GetComponent<CardDealIn>() != null)
+            {
+                return; // still in the air: its halo would light an empty slot
+            }
             if (!slot.Selected && SelectedCount() >= _requiredCount)
             {
                 // A pick-one choice switches on click instead of demanding a
