@@ -75,7 +75,7 @@ namespace LemonadeWars.Unity
             if (View.Stage == GameStage.InitialBuys)
             {
                 return View.CurrentInitialBuyer == View.ViewerId
-                    ? "Setup Draft — Your Turn"
+                    ? "Purchase 1 stand & up to 1 black market card"
                     : $"Setup Draft — {NameOf(View.CurrentInitialBuyer ?? 0)} is buying";
             }
             if (View.ActivePlayer == View.ViewerId)
