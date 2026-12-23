@@ -85,7 +85,6 @@ namespace LemonadeWars.Unity
 
         private PlayerView View => _session?.View;
 
-        /// <summary>Only a game against local bots can stop: an online table keeps playing behind the Esc menu.</summary>
         private bool IsGamePaused => _pause.IsOpen && _session is LocalGameSession;
 
         private void Start()
@@ -109,7 +108,6 @@ namespace LemonadeWars.Unity
                 return;
             }
 
-            // Every animation and hold runs on scaled time, so this stops them mid-motion.
             Time.timeScale = IsGamePaused ? 0f : 1f;
             if (!IsGamePaused)
             {
