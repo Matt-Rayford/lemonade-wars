@@ -114,13 +114,15 @@ namespace LemonadeWars.Engine.Core
             }
         }
 
-        /// <summary>Profit Share belongs to the robbed player alone.</summary>
+        /// <summary>Profit Share is anyone's to play on a theft, the robbed player's or a bystander's.</summary>
         private IEnumerable<int> TheftResponders(PendingTheftResponse theft)
         {
-            var victim = State.Players[theft.VictimId];
-            if (HoldsLemonCard(victim, LemonCardIds.ProfitShare))
+            foreach (var player in State.Players)
             {
-                yield return victim.PlayerId;
+                if (MayShareTheft(theft, player.PlayerId) && HoldsLemonCard(player, LemonCardIds.ProfitShare))
+                {
+                    yield return player.PlayerId;
+                }
             }
         }
 
@@ -158,6 +160,11 @@ namespace LemonadeWars.Engine.Core
             if (!State.AwaitingResponse.Remove(action.PlayerId))
             {
                 throw new InvalidActionException($"P{action.PlayerId} is not being awaited by any window.");
+            }
+            bool isTheftWindow = State.ResponseStack.Count == 0 && State.TheftQueue.Count > 0;
+            if (isTheftWindow)
+            {
+                State.TheftQueue[0].DeclinedBy.Add(action.PlayerId);
             }
             Pump(events);
         }

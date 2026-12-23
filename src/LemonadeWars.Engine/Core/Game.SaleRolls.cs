@@ -151,6 +151,7 @@ namespace LemonadeWars.Engine.Core
                 VictimId = victimId,
                 AttackerId = attackerId,
                 AmountStolen = amount,
+                AmountLeftWithThief = amount,
             });
             BumpRevision();
         }

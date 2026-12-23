@@ -28,8 +28,8 @@ namespace LemonadeWars.Unity
             if (decision == null)
             {
                 // A stack play, a settled die that can still be tweaked, or money just stolen
-                // from the viewer (Profit Share): all answered from the table.
-                return (View.StackTop != null || View.PendingRollValue != null || View.TheftOnMe) &&
+                // (Profit Share): all answered from the table.
+                return (View.StackTop != null || View.PendingRollValue != null || TheftAwaitsViewer) &&
                        View.AwaitingResponse.Contains(View.ViewerId);
             }
             // A Bouncer strike-back has no stack top (its attack already left the stack), but

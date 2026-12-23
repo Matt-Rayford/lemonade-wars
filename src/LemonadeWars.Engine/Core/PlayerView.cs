@@ -63,11 +63,18 @@ namespace LemonadeWars.Engine.Core
         /// <summary>Who owes a Timeout fine right now — the whole table sees the card — and how much.</summary>
         public int? TimeoutFinePlayerId { get; set; }
         public int TimeoutFineAmount { get; set; }
-        /// <summary>A money steal against the viewer awaits a Profit Share response; the other Theft fields are set only then.</summary>
+        /// <summary>The viewer is the one robbed in the theft the fields below describe.</summary>
         public bool TheftOnMe { get; set; }
+        /// <summary>
+        /// A money steal awaits Profit Share answers. This and the other Theft fields are set for
+        /// everyone but the thief, since any of them may play one.
+        /// </summary>
+        public int? TheftVictimId { get; set; }
         public int? TheftAttackerId { get; set; }
         public int? TheftAmount { get; set; }
-        /// <summary>What Profit Share would claw back right now: half rounded up, capped by what the attacker still holds.</summary>
+        /// <summary>Less than <see cref="TheftAmount"/> once a Profit Share has taken its half.</summary>
+        public int? TheftAmountLeftWithThief { get; set; }
+        /// <summary>What a Profit Share would take right now: half of what is left, rounded up, capped by what the thief holds.</summary>
         public int? TheftRecoverable { get; set; }
         public List<int> Winners { get; set; } = new List<int>();
 

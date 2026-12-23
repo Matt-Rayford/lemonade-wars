@@ -226,9 +226,9 @@ namespace LemonadeWars.Engine.Core
             {
                 throw new InvalidActionException("Profit Share responds to a resolved theft.");
             }
-            if (State.TheftQueue[0].VictimId != player.PlayerId)
+            if (!MayShareTheft(State.TheftQueue[0], player.PlayerId))
             {
-                throw new InvalidActionException("Only the robbed player may play Profit Share.");
+                throw new InvalidActionException("The thief cannot play Profit Share on their own theft.");
             }
 
             player.Hand.Remove(action.CardInstanceId);
@@ -242,22 +242,32 @@ namespace LemonadeWars.Engine.Core
                 return;
             }
             var theft = State.TheftQueue[0];
-            State.TheftQueue.RemoveAt(0);
-
-            // "Split the money with the attacker (rounding your half up)."
-            int victimShare = (theft.AmountStolen + 1) / 2;
-            var attacker = Player(theft.AttackerId);
-            var victim = Player(theft.VictimId);
-            int repaid = System.Math.Min(victimShare, attacker.Money);
-            attacker.Money -= repaid;
-            victim.Money += repaid;
+            var thief = Player(theft.AttackerId);
+            var sharer = Player(card.OwnerId);
+            int share = ProfitShareTake(theft);
+            thief.Money -= share;
+            sharer.Money += share;
+            theft.AmountLeftWithThief -= share;
+            // What is left stays up for the next Profit Share; a share of nothing ends it too,
+            // or the window would reopen forever.
+            if (share <= 0 || theft.AmountLeftWithThief <= 0)
+            {
+                State.TheftQueue.RemoveAt(0);
+            }
             events.Add(new MoneyStolen
             {
-                FromPlayerId = attacker.PlayerId,
-                ToPlayerId = victim.PlayerId,
-                Amount = repaid,
+                FromPlayerId = thief.PlayerId,
+                ToPlayerId = sharer.PlayerId,
+                Amount = share,
                 Reason = "profit share",
             });
         }
+
+        /// <summary>"Split the money with the attacker (rounding your half up)", capped by what the thief has.</summary>
+        private int ProfitShareTake(PendingTheftResponse theft) =>
+            System.Math.Min((theft.AmountLeftWithThief + 1) / 2, Player(theft.AttackerId).Money);
+
+        private static bool MayShareTheft(PendingTheftResponse theft, int playerId) =>
+            playerId != theft.AttackerId && !theft.DeclinedBy.Contains(playerId);
     }
 }

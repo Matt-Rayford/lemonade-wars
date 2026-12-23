@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using LemonadeWars.Engine.Data;
@@ -158,7 +157,7 @@ namespace LemonadeWars.Engine.Core
             view.TimeoutFinePlayerId = timeoutFine?.PlayerId;
             view.TimeoutFineAmount = timeoutFine?.RequiredMoney ?? 0;
 
-            ShowTheftOnViewer(view, viewerId);
+            ShowTheftToViewer(view, viewerId);
         }
 
         private static PlayerView.DecisionInfo DecisionInfoFor(PendingDecision decision) => new PlayerView.DecisionInfo
@@ -176,18 +175,20 @@ namespace LemonadeWars.Engine.Core
             EligibleCardIds = decision.EligibleCardIds?.ToList(),
         };
 
-        private void ShowTheftOnViewer(PlayerView view, int viewerId)
+        /// <summary>The thief has no Profit Share to play on their own theft, so they are shown none of it.</summary>
+        private void ShowTheftToViewer(PlayerView view, int viewerId)
         {
-            if (State.TheftQueue.Count == 0 || State.TheftQueue[0].VictimId != viewerId)
+            if (State.TheftQueue.Count == 0 || State.TheftQueue[0].AttackerId == viewerId)
             {
                 return;
             }
             var theft = State.TheftQueue[0];
-            view.TheftOnMe = true;
+            view.TheftOnMe = theft.VictimId == viewerId;
+            view.TheftVictimId = theft.VictimId;
             view.TheftAttackerId = theft.AttackerId;
             view.TheftAmount = theft.AmountStolen;
-            // Profit Share claws back half, rounded up, capped by what the attacker still holds.
-            view.TheftRecoverable = Math.Min((theft.AmountStolen + 1) / 2, State.Players[theft.AttackerId].Money);
+            view.TheftAmountLeftWithThief = theft.AmountLeftWithThief;
+            view.TheftRecoverable = ProfitShareTake(theft);
         }
 
         // ------------------------------------------------- response stack top

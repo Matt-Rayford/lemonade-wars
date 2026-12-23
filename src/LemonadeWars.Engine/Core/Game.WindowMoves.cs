@@ -20,7 +20,7 @@ namespace LemonadeWars.Engine.Core
             }
             else if (State.TheftQueue.Count > 0)
             {
-                if (State.TheftQueue[0].VictimId == player.PlayerId)
+                if (MayShareTheft(State.TheftQueue[0], player.PlayerId))
                 {
                     AddCardResponse(moves, player, LemonCardIds.ProfitShare);
                 }
