@@ -63,21 +63,23 @@ namespace LemonadeWars.Unity
 
         /// <summary>
         /// LabelFor, with a theft window's numbers on the buttons: Profit Share says what it
-        /// claws back, Pass says what it forfeits.
+        /// takes, Pass says what the thief keeps.
         /// </summary>
         private string ModalOptionLabel(GameAction move)
         {
-            if (View.TheftOnMe && View.StackTop == null)
+            if (TheftAwaitsViewer)
             {
-                if (move is RespondToWindow respond && View.TheftRecoverable is int back &&
+                string thief = View.TheftAttackerId is int robber ? NameOf(robber) : "the thief";
+                if (move is RespondToWindow respond && View.TheftRecoverable is int share &&
                     HandCardDefId(respond.CardInstanceId) == LemonCardIds.ProfitShare)
                 {
-                    return $"Play Profit Share — take ${back} back";
+                    return View.TheftOnMe
+                        ? $"Play Profit Share — take ${share} back"
+                        : $"Play Profit Share — take ${share} from {thief}";
                 }
-                if (move is PassWindow && View.TheftAmount is int lost)
+                if (move is PassWindow && (View.TheftAmountLeftWithThief ?? View.TheftAmount) is int kept)
                 {
-                    string thief = View.TheftAttackerId is int robber ? NameOf(robber) : "the thief";
-                    return $"Pass — {thief} keeps the ${lost}";
+                    return $"Pass — {thief} keeps the ${kept}";
                 }
             }
             return _session.LabelFor(move);

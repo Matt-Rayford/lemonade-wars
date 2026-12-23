@@ -28,7 +28,7 @@ namespace LemonadeWars.Unity
                     ? $"{why} roll: the die shows {roll} — respond?"
                     : $"The die shows {roll} — respond?";
             }
-            if (View.TheftOnMe)
+            if (TheftAwaitsViewer)
             {
                 return TheftResponseTitle();
             }
@@ -132,14 +132,27 @@ namespace LemonadeWars.Unity
             return answered;
         }
 
+        /// <summary>
+        /// The open question is a theft the viewer may answer with Profit Share, robbed or not. A
+        /// server from before bystanders could answer names no victim and asks only the one robbed.
+        /// </summary>
+        private bool TheftAwaitsViewer =>
+            View.StackTop == null && (View.TheftOnMe || View.TheftVictimId != null);
+
         /// <summary>"$4 stolen, $2 back" IS the decision, so the thief and the numbers are the headline.</summary>
         private string TheftResponseTitle()
         {
             string thief = View.TheftAttackerId is int robber ? NameOf(robber) : "Someone";
             string stolen = View.TheftAmount is int amount ? $"${amount}" : "money";
-            return View.TheftRecoverable is int back && back > 0
-                ? $"{thief} stole {stolen} from you — play Profit Share to take ${back} back?"
-                : $"{thief} stole {stolen} from you — Profit Share?";
+            bool viewerWasRobbed = View.TheftOnMe || View.TheftVictimId == null;
+            string robbed = viewerWasRobbed ? "you" : NameOf(View.TheftVictimId.Value);
+            if (!(View.TheftRecoverable is int share) || share <= 0)
+            {
+                return $"{thief} stole {stolen} from {robbed} — Profit Share?";
+            }
+            return viewerWasRobbed
+                ? $"{thief} stole {stolen} from you — play Profit Share to take ${share} back?"
+                : $"{thief} stole {stolen} from {robbed} — play Profit Share to take ${share} of it?";
         }
 
         /// <summary>"Juice Box Joey: do the thing" when the ability's source card is known.</summary>

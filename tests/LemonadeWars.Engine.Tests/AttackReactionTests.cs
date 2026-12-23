@@ -1,3 +1,4 @@
+using System.Linq;
 using LemonadeWars.Engine.Core;
 using Xunit;
 using static LemonadeWars.Engine.Tests.GameScenario;
@@ -133,6 +134,105 @@ namespace LemonadeWars.Engine.Tests
             // Recovers ceil(9/2) = 5: attacker 20 + 9 - 5 = 24, victim 17 - 9 + 5 = 13.
             Assert.Equal(24, game.State.Players[attacker].Money);
             Assert.Equal(13, game.State.Players[victim].Money);
+        }
+
+        [Fact]
+        public void ABystanderPlaysProfitShareAndTakesHalfFromTheThief()
+        {
+            var game = ReadyToPlay(seed: 7);
+            StripAttackReactions(game);
+            int attacker = ActivePlayer(game);
+            int victim = SeatAfterActive(game, 1);
+            int bystander = SeatAfterActive(game, 2);
+            int attack = GiveCard(game, attacker, "sharing-is-caring");
+            int profitShare = GiveCard(game, bystander, "profit-share");
+            game.State.Players[attacker].Money = 20;
+            game.State.Players[victim].Money = 17; // steal ceil(17/2) = 9
+            int bystanderMoney = game.State.Players[bystander].Money;
+
+            game.Apply(new PlayLemonCard { PlayerId = attacker, CardInstanceId = attack, TargetPlayerId = victim });
+            Assert.Equal(new[] { bystander }, game.State.AwaitingResponse);
+            Assert.Equal(victim, game.ViewFor(bystander).TheftVictimId);
+            Assert.False(game.ViewFor(bystander).TheftOnMe);
+            Assert.Equal(5, game.ViewFor(bystander).TheftRecoverable);
+            game.Apply(new RespondToWindow { PlayerId = bystander, CardInstanceId = profitShare });
+
+            // The bystander's half comes off the thief; the robbed player gets nothing back.
+            Assert.Equal(24, game.State.Players[attacker].Money);
+            Assert.Equal(8, game.State.Players[victim].Money);
+            Assert.Equal(bystanderMoney + 5, game.State.Players[bystander].Money);
+            Assert.Empty(game.State.TheftQueue);
+        }
+
+        [Fact]
+        public void ASecondProfitShareSplitsWhatTheFirstLeftTheThief()
+        {
+            var game = ReadyToPlay(seed: 7);
+            StripAttackReactions(game);
+            int attacker = ActivePlayer(game);
+            int victim = SeatAfterActive(game, 1);
+            int bystander = SeatAfterActive(game, 2);
+            int attack = GiveCard(game, attacker, "sharing-is-caring");
+            int victimShare = GiveCard(game, victim, "profit-share");
+            int bystanderShare = GiveCard(game, bystander, "profit-share");
+            game.State.Players[attacker].Money = 20;
+            game.State.Players[victim].Money = 17; // steal 9
+            int bystanderMoney = game.State.Players[bystander].Money;
+
+            game.Apply(new PlayLemonCard { PlayerId = attacker, CardInstanceId = attack, TargetPlayerId = victim });
+            Assert.Equal(new[] { victim, bystander }.OrderBy(id => id), game.State.AwaitingResponse.OrderBy(id => id));
+            game.Apply(new RespondToWindow { PlayerId = bystander, CardInstanceId = bystanderShare });
+
+            // 9 stolen: the bystander takes 5, and the robbed player is still asked about the 4 left.
+            Assert.Equal(new[] { victim }, game.State.AwaitingResponse);
+            Assert.Equal(2, game.ViewFor(victim).TheftRecoverable);
+            game.Apply(new RespondToWindow { PlayerId = victim, CardInstanceId = victimShare });
+
+            Assert.Equal(20 + 9 - 5 - 2, game.State.Players[attacker].Money);
+            Assert.Equal(17 - 9 + 2, game.State.Players[victim].Money);
+            Assert.Equal(bystanderMoney + 5, game.State.Players[bystander].Money);
+            Assert.Empty(game.State.TheftQueue);
+        }
+
+        [Fact]
+        public void PassingOnATheftIsNotAskedAgainAfterAnotherPlayersProfitShare()
+        {
+            var game = ReadyToPlay(seed: 7);
+            StripAttackReactions(game);
+            int attacker = ActivePlayer(game);
+            int victim = SeatAfterActive(game, 1);
+            int bystander = SeatAfterActive(game, 2);
+            int attack = GiveCard(game, attacker, "sharing-is-caring");
+            GiveCard(game, victim, "profit-share");
+            int bystanderShare = GiveCard(game, bystander, "profit-share");
+            game.State.Players[attacker].Money = 20;
+            game.State.Players[victim].Money = 17;
+
+            game.Apply(new PlayLemonCard { PlayerId = attacker, CardInstanceId = attack, TargetPlayerId = victim });
+            game.Apply(new PassWindow { PlayerId = victim });
+            game.Apply(new RespondToWindow { PlayerId = bystander, CardInstanceId = bystanderShare });
+
+            Assert.Empty(game.State.AwaitingResponse);
+            Assert.Empty(game.State.TheftQueue);
+        }
+
+        [Fact]
+        public void TheThiefIsNeverOfferedProfitShareOnTheirOwnTheft()
+        {
+            var game = ReadyToPlay(seed: 7);
+            StripAttackReactions(game);
+            int attacker = ActivePlayer(game);
+            int victim = SeatAfterActive(game, 1);
+            int attack = GiveCard(game, attacker, "sharing-is-caring");
+            GiveCard(game, attacker, "profit-share");
+            game.State.Players[attacker].Money = 20;
+            game.State.Players[victim].Money = 17;
+
+            game.Apply(new PlayLemonCard { PlayerId = attacker, CardInstanceId = attack, TargetPlayerId = victim });
+
+            Assert.Empty(game.State.AwaitingResponse);
+            Assert.Empty(game.State.TheftQueue);
+            Assert.Equal(29, game.State.Players[attacker].Money);
         }
 
         [Fact]

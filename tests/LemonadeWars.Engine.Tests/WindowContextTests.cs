@@ -36,7 +36,7 @@ namespace LemonadeWars.Engine.Tests
                 {
                     var view = game.ViewFor(awaited);
                     bool hasContext = view.StackTop != null || view.PendingRollValue != null ||
-                                      view.TheftOnMe || view.MyDecisions.Count > 0;
+                                      view.TheftVictimId != null || view.MyDecisions.Count > 0;
                     Assert.True(hasContext,
                         $"P{awaited} is awaited with nothing to answer after {lastMove} " +
                         $"(step {step}). {GameRunner.Describe(game)}");

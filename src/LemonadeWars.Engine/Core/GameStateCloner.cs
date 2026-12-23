@@ -201,13 +201,18 @@ namespace LemonadeWars.Engine.Core
                 VacatedMarketIndex = source.VacatedMarketIndex,
             };
 
-        private static PendingTheftResponse CloneTheftResponse(PendingTheftResponse source) =>
-            new PendingTheftResponse
+        private static PendingTheftResponse CloneTheftResponse(PendingTheftResponse source)
+        {
+            var copy = new PendingTheftResponse
             {
                 VictimId = source.VictimId,
                 AttackerId = source.AttackerId,
                 AmountStolen = source.AmountStolen,
+                AmountLeftWithThief = source.AmountLeftWithThief,
             };
+            copy.DeclinedBy.AddRange(source.DeclinedBy);
+            return copy;
+        }
 
         private static PendingDecision CloneDecision(PendingDecision source) =>
             new PendingDecision
