@@ -10,7 +10,7 @@ namespace LemonadeWars.Unity
     /// whole table. Every roll is a physics throw recorded ahead of time
     /// (<see cref="DieThrowSimulator"/>) and relabelled so the face on top is the number
     /// the engine already rolled. Rolls queue and play back-to-back, faster if they
-    /// pile up; a click skips ahead. A die at rest can be dragged out of the way.
+    /// pile up. Clicks pass through to the table; a die at rest can be dragged out of the way.
     /// </summary>
     public sealed partial class DiceRoller
     {
@@ -107,7 +107,6 @@ namespace LemonadeWars.Unity
             _viewImage = viewGo.GetComponent<RawImage>();
             _viewImage.raycastTarget = false;
             _group = viewGo.AddComponent<CanvasGroup>();
-            UiKit.AddClick(viewGo, Skip);
             viewGo.SetActive(false);
             BuildGrip(canvasRoot); // after the view, so it sits over the die's picture
         }

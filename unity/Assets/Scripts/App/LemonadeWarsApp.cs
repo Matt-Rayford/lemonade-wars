@@ -85,6 +85,8 @@ namespace LemonadeWars.Unity
 
         private PlayerView View => _session?.View;
 
+        private bool IsGamePaused => _pause.IsOpen && _session is LocalGameSession;
+
         private void Start()
         {
             VideoSettings.ApplySavedMode();
@@ -106,7 +108,11 @@ namespace LemonadeWars.Unity
                 return;
             }
 
-            _session?.Tick();
+            Time.timeScale = IsGamePaused ? 0f : 1f;
+            if (!IsGamePaused)
+            {
+                _session?.Tick();
+            }
             TickLobby();
             TickTurnAlertFade();
             TickGamesListRefresh();
@@ -120,6 +126,10 @@ namespace LemonadeWars.Unity
             }
 
             TickGameHotkeys(escConsumed);
+            if (IsGamePaused)
+            {
+                return;
+            }
             TickPointerDrivenTable();
             ReportTableSettledOnceIdle();
             ShowClockOnTurnBanner();

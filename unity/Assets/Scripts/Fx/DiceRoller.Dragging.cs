@@ -34,8 +34,6 @@ namespace LemonadeWars.Unity
             drag.Began = TakeHoldOfDie;
             drag.Moved = MoveHeldDie;
             drag.Ended = _ => _isHeldByPlayer = false;
-            // A plain click on the die still does what a click anywhere on the roll does.
-            UiKit.AddClick(gripGo, Skip);
             gripGo.SetActive(false);
         }
 

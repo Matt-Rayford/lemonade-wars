@@ -58,6 +58,10 @@ namespace LemonadeWars.Unity
             tableActionsLayout.childControlHeight = true;
         }
 
+        /// <summary>The table can be looked over while a die is in play, but nothing is drawn or bought:
+        /// the roll may still open a response window.</summary>
+        private bool TakesTableMoves => !_dice.IsBusy;
+
         private void WireTableCallbacks()
         {
             _table.BotLevelLookup = id => _session?.BotLevelOf(id);
@@ -82,12 +86,12 @@ namespace LemonadeWars.Unity
             _table.OnOwnStandPick = ResolveOwnStandPlay;
             _table.OnSupplyAimPick = ResolveRebrandType;
             _table.OnSupplyAimChanged = () => _renderedRevision = -1;
-            _table.CanBuyMarket = i => CurrentGroups()?.MarketMoves.ContainsKey(i) == true;
+            _table.CanBuyMarket = i => TakesTableMoves && CurrentGroups()?.MarketMoves.ContainsKey(i) == true;
             _table.CanDrawLemon = () => DrawMove() != null;
             _table.OnDrawCard = () =>
             {
                 var draw = DrawMove();
-                if (draw != null)
+                if (draw != null && TakesTableMoves)
                 {
                     Submit(draw); // the card-draw sound covers it; no UI click
                 }
@@ -96,7 +100,7 @@ namespace LemonadeWars.Unity
             _table.OnRefreshMarket = () =>
             {
                 var refresh = RefreshMove();
-                if (refresh != null)
+                if (refresh != null && TakesTableMoves)
                 {
                     Submit(refresh);
                 }
@@ -108,9 +112,9 @@ namespace LemonadeWars.Unity
                 _table.ClearDropHighlights();
             };
             _table.OnMarketDrop = OnMarketDrop;
-            _table.CanBuySupply = typeId => CurrentGroups()?.SupplyMoves.ContainsKey(typeId) == true;
+            _table.CanBuySupply = typeId => TakesTableMoves && CurrentGroups()?.SupplyMoves.ContainsKey(typeId) == true;
             _table.OnSupplyDrop = OnSupplyDrop;
-            _table.CanBuyBragging = () => CurrentGroups()?.BraggingMoves.Count > 0;
+            _table.CanBuyBragging = () => TakesTableMoves && CurrentGroups()?.BraggingMoves.Count > 0;
             _table.OnBraggingDrop = BuyBraggingRights;
             _table.OnMarketDoubleClick = OnMarketDoubleClick;
             _table.OnSupplyDoubleClick = OnSupplyDoubleClick;
