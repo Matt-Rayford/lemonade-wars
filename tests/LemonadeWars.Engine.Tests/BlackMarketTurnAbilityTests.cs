@@ -69,6 +69,36 @@ namespace LemonadeWars.Engine.Tests
         }
 
         [Fact]
+        public void TakeTwoLeavesSugaredUpToUseOnTheRerolledDie()
+        {
+            for (ulong seed = 1; seed <= 300; seed++)
+            {
+                var game = ReadyToPlay(seed);
+                StripHands(game, "tantrum", "out-of-stock");
+                int activeId = ActivePlayer(game);
+                int takeTwo = RigEquip(game, activeId, "take-two");
+                int sugared = RigEquip(game, activeId, "sugared-up");
+
+                game.Apply(new EndTurn { PlayerId = activeId });
+                Assert.Contains(activeId, game.State.AwaitingResponse);
+                game.Apply(new UseTurnAbility { PlayerId = activeId, EquippedInstanceId = takeTwo });
+
+                // A 6 is the one reroll Sugared Up cannot answer: with nothing left to ask, the roll pays out.
+                if (game.State.PendingRoll == null)
+                {
+                    continue;
+                }
+                int rerolled = game.State.PendingRoll.Value;
+                Assert.InRange(rerolled, 1, 5);
+                Assert.Contains(activeId, game.State.AwaitingResponse);
+                Assert.Contains(game.LegalMovesFor(activeId),
+                    m => m is UseTurnAbility use && use.EquippedInstanceId == sugared);
+                game.Apply(new UseTurnAbility { PlayerId = activeId, EquippedInstanceId = sugared });
+                Assert.Null(game.State.PendingRoll); // both spent: nothing left to ask
+            }
+        }
+
+        [Fact]
         public void LiquidEnergyGrantsAnExtraTableSale()
         {
             var game = ReadyToPlay(seed: 11);
