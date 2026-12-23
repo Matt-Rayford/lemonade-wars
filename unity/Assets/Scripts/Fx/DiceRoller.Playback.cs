@@ -69,8 +69,6 @@ namespace LemonadeWars.Unity
         private void Park()
         {
             SetPhase(Phase.Parked);
-            // The full-screen view would swallow the Pass button of the response strip above it.
-            _viewImage.raycastTarget = false;
             SetHeadline(ParkedHeadline);
             // Parking ends the BUSY period: renders are revision-gated, so it must wake
             // the renderer exactly like a fade-out does.
@@ -112,7 +110,6 @@ namespace LemonadeWars.Unity
             SetHeadline(_current.Title);
             _group.alpha = 1f;
             _view.gameObject.SetActive(true);
-            _viewImage.raycastTarget = true;
             _camera.enabled = true;
 
             if (_current.IsHop && _recording != null)
@@ -176,7 +173,6 @@ namespace LemonadeWars.Unity
 
         private void BeginFadeOut()
         {
-            _viewImage.raycastTarget = false;
             SetHeadline(null);
             SetPhase(Phase.FadeOut);
         }
@@ -211,19 +207,6 @@ namespace LemonadeWars.Unity
             SetHeadline(_landedHeadline);
             _current.OnLanded?.Invoke();
             SetPhase(Phase.Hold);
-        }
-
-        private void Skip()
-        {
-            switch (_phase)
-            {
-                case Phase.Rolling:
-                    Land();
-                    break;
-                case Phase.Hold:
-                    BeginFadeOut();
-                    break;
-            }
         }
     }
 }

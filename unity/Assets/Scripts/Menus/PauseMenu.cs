@@ -5,8 +5,8 @@ using UnityEngine.UI;
 namespace LemonadeWars.Unity
 {
     /// <summary>
-    /// The Esc menu: pause the table (visually — the game itself keeps flowing for
-    /// the other players), read the rules, toggle sound, set the pace, or bail to the main menu.
+    /// The Esc menu: read the rules, toggle sound, set the pace, or bail to the main menu.
+    /// A game against local bots stops while it is open; an online one keeps flowing for the other players.
     /// </summary>
     public sealed class PauseMenu
     {

@@ -110,6 +110,9 @@ namespace LemonadeWars.Unity
             var cell = cellGo.GetComponent<Image>();
             cell.sprite = UiSprites.RoundedRect;
             cell.type = Image.Type.Sliced;
+            var artSizePx = PickerCellPx - 2f * PickedRimPx * Vector2.one;
+            // Concentric with the art's corners, so the rim is as wide there as along the edges.
+            cell.pixelsPerUnitMultiplier = 14f / (UiKit.CardCornerRadius(artSizePx.x) + PickedRimPx);
 
             var artGo = new GameObject("Art", typeof(RectTransform), typeof(RawImage));
             artGo.transform.SetParent(cellGo.transform, false);
@@ -117,6 +120,7 @@ namespace LemonadeWars.Unity
                 new Vector2(PickedRimPx, PickedRimPx), new Vector2(-PickedRimPx, -PickedRimPx));
             var artImage = artGo.GetComponent<RawImage>();
             artImage.texture = art;
+            artImage.material = UiKit.RoundedImageMaterial(artSizePx.x, artSizePx.y);
             artImage.raycastTarget = false; // the cell takes the click and the hover
 
             _dibsPickCells.Add((titleId, cell, artImage));
@@ -142,7 +146,7 @@ namespace LemonadeWars.Unity
         private void ShowPickerState()
         {
             int stillToPick = _dibsNeeded - _dibsPicked.Count;
-            _dibsPickTally.text = $"PICK {_dibsNeeded} CARDS FOR THIS GAME — {_dibsPicked.Count} OF {_dibsNeeded} PICKED";
+            _dibsPickTally.text = $"PICK {_dibsNeeded} CARDS FOR THIS GAME - {_dibsPicked.Count} OF {_dibsNeeded} PICKED";
             foreach (var (titleId, cell, art) in _dibsPickCells)
             {
                 bool isPicked = _dibsPicked.Contains(titleId);
